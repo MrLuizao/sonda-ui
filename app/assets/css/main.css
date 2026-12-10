@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+@theme {
+  --font-sans: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-nodus-canvas: #F7F5F5;
+  --color-nodus-card: #FFFFFF;
+  --color-nodus-muted: #F1F0F0;
+  --color-nodus-pill: #EFEFEF;
+  --color-nodus-border: #E8E6E6;
+  --color-nodus-ink: #111111;
+  --color-nodus-secondary: #555555;
+  --color-nodus-subtle: #8C8C8C;
+  --color-nodus-lime: #87EC1F;
+  --color-nodus-yellow: #FFE11B;
+  --color-nodus-coral: #FE6233;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-nodus-canvas);
+    color: var(--color-nodus-ink);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--color-nodus-canvas);
+    background-image:
+      radial-gradient(60% 340px at 50% 0%, rgba(135, 236, 31, 0.09) 0%, rgba(255, 225, 27, 0.05) 45%, rgba(247, 245, 245, 0) 100%);
+    background-repeat: no-repeat;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #0E0E10;
+    color: #F4F4F5;
+    background-image:
+      radial-gradient(60% 360px at 50% 0%, rgba(135, 236, 31, 0.08) 0%, rgba(254, 98, 51, 0.04) 45%, rgba(14, 14, 16, 0) 100%);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature Nodus Cards & Surfaces */
+.nodus-card {
+  background-color: #FFFFFF;
+  border: 1px solid #ECEAEA;
+  border-radius: 24px;
+  box-shadow: 0 2px 14px rgba(17, 17, 17, 0.025);
+}
+
+.dark .nodus-card {
+  background-color: #161619;
+  border-color: #27272B;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.nodus-pill-bar {
+  background-color: #EFEFEF;
+  border-radius: 9999px;
+  padding: 4px;
+}
+
+.dark .nodus-pill-bar {
+  background-color: #1E1E22;
+}
+
+.nodus-lime-callout {
+  background: linear-gradient(135deg, #F6F8B5 0%, #9EF038 52%, #D4F9A6 100%);
+  box-shadow: 0 10px 26px rgba(135, 236, 31, 0.28);
+}
+
+.nodus-stripes-yellow {
+  background-color: #FFF9D6;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #FFE11B 0px,
+    #FFE11B 3.5px,
+    transparent 3.5px,
+    transparent 6.5px
+  );
+}
+
+.dark .nodus-stripes-yellow {
+  background-color: rgba(255, 225, 27, 0.12);
+  border-color: rgba(255, 225, 27, 0.35);
+}
+
+.nodus-stripes-coral {
+  background-color: #FFEBE5;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #FE6233 0px,
+    #FE6233 3.5px,
+    transparent 3.5px,
+    transparent 6.5px
+  );
+}
+
+.dark .nodus-stripes-coral {
+  background-color: rgba(254, 98, 51, 0.14);
+  border-color: rgba(254, 98, 51, 0.35);
+}
+
+.nodus-stripes-lime {
+  background-color: #ECFCD8;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #87EC1F 0px,
+    #87EC1F 3.5px,
+    transparent 3.5px,
+    transparent 6.5px
+  );
+}
+
+/* Global Dark Mode surface & ink harmonization for all Nodus screens */
+.dark header {
+  background-color: rgba(14, 14, 16, 0.86) !important;
+}
+
+.dark .bg-white:not(.nodus-keep-light) {
+  background-color: #161619;
+}
+
+.dark .bg-\[\#F7F5F5\],
+.dark .bg-\[\#FAF9F9\],
+.dark .bg-\[\#FAF8F7\] {
+  background-color: #1B1B1F;
+}
+
+.dark .bg-\[\#F5F4F4\],
+.dark .bg-\[\#F1F0F0\],
+.dark .bg-\[\#EFEFEF\] {
+  background-color: #232328;
+}
+
+.dark .hover\:bg-\[\#FAF9F9\]:hover,
+.dark .hover\:bg-\[\#F7F5F5\]:hover,
+.dark .hover\:bg-\[\#F5F4F4\]:hover {
+  background-color: #26262C;
+}
+
+.dark .border-\[\#E8E6E6\],
+.dark .border-\[\#ECEAEA\],
+.dark .border-\[\#EFEFEF\],
+.dark .border-\[\#F1F0F0\],
+.dark .border-\[\#DCDCDC\] {
+  border-color: #2A2A30;
+}
+
+.dark .divide-\[\#F3F1F1\] > :not(:last-child) {
+  border-color: #232328;
+}
+
+.dark .text-\[\#111111\]:not(.nodus-lime-callout *):not(.bg-\[\#87EC1F\]):not(.bg-\[\#FFE11B\]) {
+  color: #F4F4F5;
+}
+
+.dark .text-\[\#555555\],
+.dark .text-\[\#666666\] {
+  color: #A1A1AA;
+}
+
+.dark .text-\[\#8C8C8C\],
+.dark .text-\[\#9E9E9E\] {
+  color: #8E8E98;
+}
+
+/* Keep crisp dark ink inside vibrant lime/yellow badges in Dark Mode */
+.dark .nodus-lime-callout,
+.dark .nodus-lime-callout p,
+.dark .nodus-lime-callout span,
+.dark .bg-\[\#87EC1F\],
+.dark .bg-\[\#FFE11B\] {
+  color: #111111 !important;
+}
+
+.dark .bg-\[\#111111\] {
+  background-color: #F4F4F5;
+  color: #111111;
+}
+
+.dark .bg-\[\#111111\] span:not(.bg-\[\#87EC1F\]):not(.bg-\[\#FE6233\]) {
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

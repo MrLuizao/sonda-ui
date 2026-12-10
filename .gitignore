@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Nuxt / Nitro / Vite build outputs
+.nuxt/
+.output/
+.nitro/
+.cache/
+.data/
+dist/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Tests & Coverage
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+
+# Local AI skills folder (tracked via skills-lock.json)
+.agents/
+
+# Firebase Emulators & Debug
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+.firebase/
