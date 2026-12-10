@@ -9,6 +9,8 @@ export interface PhotoWatermarkOptions {
 
 export function usePhotoCapture() {
   const isCompressing = ref(false)
+  const store = useAuditStore()
+  const { isConfigured, uploadPhotoToStorage } = useFirebaseSync()
 
   async function processFiles(
     files: FileList | File[],
@@ -41,12 +43,30 @@ export function usePhotoCapture() {
             })
           : rawDataUrl
 
+        const photoId = `ph-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+        let resolvedUrl = finalDataUrl
+        let pendingSync = isOffline
+
+        // Upload to Firebase Storage when online and configured; keep local dataUrl fallback if offline/blocked
+        if (!isOffline && isConfigured.value) {
+          const uploadedUrl = await uploadPhotoToStorage(
+            store.organization.id,
+            watermark?.branchName?.toLowerCase().replace(/\s+/g, '-') || 'general',
+            photoId,
+            finalDataUrl
+          )
+          if (uploadedUrl) {
+            resolvedUrl = uploadedUrl
+            pendingSync = false
+          }
+        }
+
         results.push({
-          id: `ph-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          dataUrl: finalDataUrl,
+          id: photoId,
+          dataUrl: resolvedUrl,
           caption: file.name.replace(/\.[^.]+$/, ''),
           takenAt: now.toISOString(),
-          pendingSync: isOffline
+          pendingSync
         })
       }
     } finally {

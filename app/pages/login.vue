@@ -7,6 +7,7 @@ definePageMeta({
 
 const store = useAuditStore()
 const router = useRouter()
+const { signInWithFirebaseAuth } = useFirebaseSync()
 
 const email = ref('')
 const password = ref('sonda-demo-2026')
@@ -27,8 +28,12 @@ function enterAsUser(userId: string) {
   router.push(getDefaultHomeForRole(user.role))
 }
 
-function handleEmailSubmit() {
-  const user = store.loginWithEmail(email.value || store.users[0]?.email || '')
+async function handleEmailSubmit() {
+  const targetEmail = email.value || store.users[0]?.email || ''
+  if (email.value && password.value) {
+    await signInWithFirebaseAuth(targetEmail, password.value)
+  }
+  const user = store.loginWithEmail(targetEmail)
   router.push(getDefaultHomeForRole(user.role))
 }
 

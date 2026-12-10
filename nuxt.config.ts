@@ -17,8 +17,15 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       // Cambiar a true (o usar NUXT_PUBLIC_SHOW_INTERNAL_WORKSPACES=true) para habilitar Mutcha Pizza
-      showInternalWorkspaces: true,
-      defaultWorkspaceId: 'cafe-nomada'
+      showInternalWorkspaces: false,
+      defaultWorkspaceId: 'cafe-nomada',
+      firebaseApiKey: '',
+      firebaseAuthDomain: '',
+      firebaseProjectId: '',
+      firebaseStorageBucket: '',
+      firebaseMessagingSenderId: '',
+      firebaseAppId: '',
+      firebaseMeasurementId: ''
     }
   },
   css: ['~/assets/css/main.css'],

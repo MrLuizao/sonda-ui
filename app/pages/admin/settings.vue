@@ -3,6 +3,33 @@ import type { OrganizationFeatures } from '~~/shared/types/audit'
 
 const store = useAuditStore()
 const { isLoading } = useViewReady()
+const firebaseSync = useFirebaseSync()
+const cloudFeedback = ref<{ type: 'ok' | 'err'; text: string } | null>(null)
+
+async function handlePushToFirestore() {
+  cloudFeedback.value = null
+  const activeWs = JSON.parse(store.exportCurrentWorkspaceJson())
+  const res = await firebaseSync.syncWorkspaceToCloud(activeWs)
+  cloudFeedback.value = res.ok
+    ? { type: 'ok', text: `Sincronización completada: ${res.count} documentos guardados en Firestore (${firebaseSync.projectId.value}).` }
+    : { type: 'err', text: res.error || 'No se pudo sincronizar con Firestore.' }
+}
+
+async function handlePullFromFirestore() {
+  cloudFeedback.value = null
+  const res = await firebaseSync.loadWorkspaceFromCloud(store.organization.id)
+  if (res.ok && res.data?.organization) {
+    const imported = store.importWorkspaceJson(JSON.stringify({
+      id: store.activeWorkspaceId,
+      ...res.data
+    }))
+    cloudFeedback.value = imported.ok
+      ? { type: 'ok', text: `Workspace "${res.data.organization.name}" actualizado desde Firestore.` }
+      : { type: 'err', text: imported.error || 'Error al aplicar los datos descargados.' }
+  } else {
+    cloudFeedback.value = { type: 'err', text: res.error || 'No se encontraron datos en Firestore.' }
+  }
+}
 
 const form = reactive({
   name: store.organization.name,
@@ -153,6 +180,64 @@ function toggleFeature(key: keyof OrganizationFeatures) {
       <UIcon name="i-lucide-sparkles" class="w-4 h-4" />
       Reglas aplicadas. Todas las auditorías y el Tablero Ejecutivo se recalcularon al instante.
     </div>
+
+    <!-- Firebase Cloud Connection Panel -->
+    <section class="nodus-card p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span
+            class="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+            :class="firebaseSync.isConfigured.value ? 'bg-[#87EC1F] text-[#111111]' : 'bg-[#F1F0F0] text-[#8C8C8C]'"
+          >
+            <UIcon name="i-lucide-cloud" class="w-5 h-5" />
+          </span>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-base font-medium text-[#111111]">Firebase Cloud (Auth · Firestore · Storage)</h2>
+              <span
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                :class="firebaseSync.isConfigured.value ? 'bg-[#87EC1F] text-[#111111]' : 'bg-[#FFE11B] text-[#111111]'"
+              >
+                {{ firebaseSync.isConfigured.value ? `Conectado · ${firebaseSync.projectId.value}` : 'Sin credenciales .env' }}
+              </span>
+            </div>
+            <p class="text-xs text-[#8C8C8C] mt-0.5">
+              Persistencia offline nativa de Firestore activa. Sincroniza el workspace actual hacia tu consola de Firebase o descárgalo desde la nube.
+            </p>
+          </div>
+        </div>
+
+        <div v-if="firebaseSync.isConfigured.value" class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            :disabled="firebaseSync.isSyncing.value"
+            class="h-9 px-4 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-xs font-medium text-[#111111] flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            @click="handlePullFromFirestore"
+          >
+            <UIcon name="i-lucide-cloud-download" class="w-3.5 h-3.5" />
+            <span>Cargar nube</span>
+          </button>
+          <button
+            type="button"
+            :disabled="firebaseSync.isSyncing.value"
+            class="h-9 px-4 rounded-full bg-[#111111] hover:bg-[#FE6233] text-xs font-medium text-white flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+            @click="handlePushToFirestore"
+          >
+            <UIcon :name="firebaseSync.isSyncing.value ? 'i-lucide-loader-2' : 'i-lucide-cloud-upload'" class="w-3.5 h-3.5" :class="{ 'animate-spin': firebaseSync.isSyncing.value }" />
+            <span>{{ firebaseSync.isSyncing.value ? 'Sincronizando...' : 'Subir a Firestore' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div
+        v-if="cloudFeedback"
+        class="rounded-full px-4 py-2 text-xs font-medium flex items-center gap-2"
+        :class="cloudFeedback.type === 'ok' ? 'bg-[#87EC1F] text-[#111111]' : 'bg-[#FFEBE5] text-[#FE6233]'"
+      >
+        <UIcon :name="cloudFeedback.type === 'ok' ? 'i-lucide-check-circle-2' : 'i-lucide-alert-circle'" class="w-4 h-4 shrink-0" />
+        <span>{{ cloudFeedback.text }}</span>
+      </div>
+    </section>
 
     <!-- Multi-Tenant Workspace Switcher + JSON Import/Export -->
     <section class="nodus-card p-6 space-y-4">

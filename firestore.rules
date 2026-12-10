@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.role == 'super_admin';
+    }
+
+    function belongsToOrg(orgId) {
+      return isSignedIn() && (isSuperAdmin() || request.auth.token.orgId == orgId);
+    }
+
+    function isOrgAdmin(orgId) {
+      return belongsToOrg(orgId) && (isSuperAdmin() || request.auth.token.role == 'org_admin');
+    }
+
+    function isAuditorOrAbove(orgId) {
+      return belongsToOrg(orgId) && request.auth.token.role in ['super_admin', 'org_admin', 'auditor'];
+    }
+
+    match /organizations/{orgId} {
+      allow read: if belongsToOrg(orgId);
+      allow write: if isSuperAdmin();
+
+      match /branches/{branchId} {
+        allow read: if belongsToOrg(orgId);
+        allow write: if isOrgAdmin(orgId);
+      }
+
+      match /templates/{templateId} {
+        allow read: if belongsToOrg(orgId);
+        allow write: if isOrgAdmin(orgId);
+      }
+
+      match /users/{uid} {
+        allow read: if belongsToOrg(orgId);
+        allow write: if isOrgAdmin(orgId);
+      }
+
+      match /audits/{auditId} {
+        allow read: if belongsToOrg(orgId);
+        allow create, update: if isAuditorOrAbove(orgId);
+        allow delete: if isOrgAdmin(orgId);
+
+        match /actionItems/{itemId} {
+          allow read: if belongsToOrg(orgId);
+          allow create, delete: if isAuditorOrAbove(orgId);
+          // Gerentes pueden subir fotos del Después y notas de subsanación
+          allow update: if isAuditorOrAbove(orgId)
+            || (belongsToOrg(orgId) && request.auth.token.role == 'branch_manager');
+        }
+      }
+    }
+  }
+}
