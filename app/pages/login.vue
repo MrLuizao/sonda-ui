@@ -96,7 +96,7 @@ const previewMetrics = computed(() => {
                 {{ previewMetrics.score }}<span class="text-lg text-[#8C8C8C] ml-0.5">%</span>
               </p>
               <p class="text-[11px] font-semibold text-[#2E7D12] mt-1.5 flex items-center gap-1">
-                <span class="w-2 h-2 rounded-full bg-[#87EC1F]" />
+                <span class="w-2 h-2 rounded-full bg-[#10B981]" />
                 {{ previewMetrics.delta }}
               </p>
             </div>
@@ -119,13 +119,13 @@ const previewMetrics = computed(() => {
           <svg viewBox="0 0 268 74" class="w-full h-16 overflow-visible" aria-hidden="true">
             <defs>
               <linearGradient id="savexaSondaFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#87EC1F" stop-opacity="0.32" />
-                <stop offset="100%" stop-color="#87EC1F" stop-opacity="0" />
+                <stop offset="0%" stop-color="#FE6233" stop-opacity="0.28" />
+                <stop offset="100%" stop-color="#FE6233" stop-opacity="0" />
               </linearGradient>
             </defs>
             <path :d="`${previewMetrics.path} L 260 72 L 8 72 Z`" fill="url(#savexaSondaFill)" />
             <path :d="previewMetrics.path" fill="none" stroke="#111111" stroke-width="2.2" stroke-linecap="round" />
-            <circle cx="260" cy="12" r="4" fill="#87EC1F" stroke="#111111" stroke-width="2" />
+            <circle cx="260" cy="12" r="4" fill="#FE6233" stroke="#111111" stroke-width="2" />
           </svg>
         </div>
 
@@ -170,7 +170,7 @@ const previewMetrics = computed(() => {
 
         <!-- Savexa-Style Left-Text / Right-Icon Quick Level Buttons (5 RBAC Levels) -->
         <div class="space-y-2.5">
-          <button v-for="u in store.users" :key="u.id" type="button"
+          <button v-for="u in store.selectableUsers" :key="u.id" type="button"
             class="w-full h-12 px-4 rounded-xl border border-[#E5E3E3] hover:border-[#111111] hover:bg-[#FAF9F9] bg-white flex items-center justify-between gap-3 transition-all cursor-pointer group"
             @click="enterAsUser(u.id)">
             <div class="text-left min-w-0">
@@ -185,7 +185,7 @@ const previewMetrics = computed(() => {
             <span
               class="px-2.5 py-1 rounded-full text-[10px] font-semibold shrink-0 flex items-center gap-1 transition-colors"
               :class="u.role === 'super_admin'
-                ? 'bg-[#87EC1F] text-[#111111]'
+                ? 'bg-[#FE6233] text-white'
                 : 'bg-[#F1F0F0] text-[#555555] group-hover:bg-[#111111] group-hover:text-white'">
               <span>Entrar</span>
               <UIcon name="i-lucide-arrow-right" class="w-3 h-3" />
@@ -222,7 +222,7 @@ const previewMetrics = computed(() => {
           </div>
 
           <button type="submit"
-            class="w-full h-12 rounded-xl bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-semibold tracking-widest uppercase transition-colors cursor-pointer">
+            class="w-full h-12 rounded-xl bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold tracking-widest uppercase transition-colors cursor-pointer">
             Iniciar sesión
           </button>
         </form>

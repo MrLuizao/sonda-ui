@@ -2,11 +2,11 @@ export default defineAppConfig({
   ui: {
     colors: {
       primary: 'orange',
-      secondary: 'lime',
+      secondary: 'amber',
       neutral: 'stone'
     },
     skeleton: {
-      base: 'animate-pulse rounded-2xl bg-[#EFEFEF] dark:bg-[#232328]'
+      base: 'animate-pulse rounded-2xl bg-[#EFECEB] dark:bg-[#262424]'
     },
     pagination: {
       slots: {

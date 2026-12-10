@@ -16,6 +16,18 @@ const form = reactive({
   branchId: store.branches[0]?.id ?? ''
 })
 
+const roleOptions = computed(() => [
+  ...(store.isSuperAdmin ? [{ label: 'Super Admin (Fundere)', value: 'super_admin' }] : []),
+  { label: 'Corporativo', value: 'org_admin' },
+  { label: 'Auditor / Evaluador', value: 'auditor' },
+  { label: 'Gerente de Sucursal', value: 'branch_manager' },
+  { label: 'Franquiciatario', value: 'franchisee' }
+])
+
+const branchOptions = computed(() =>
+  store.branches.map(b => ({ label: `${b.name} (${b.city})`, value: b.id }))
+)
+
 function simulateUser(userId: string, role: UserRole) {
   store.setCurrentUser(userId)
   router.push(getDefaultHomeForRole(role))
@@ -51,16 +63,52 @@ function handleCreateUser() {
 
       <button
         type="button"
-        class="h-11 px-5 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer"
+        class="h-11 px-5 rounded-full bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
         @click="showModal = true"
       >
-        <span class="w-2 h-2 rounded-full bg-[#87EC1F]" />
+        <UIcon name="i-lucide-plus" class="w-4 h-4" />
         <span>Nuevo usuario</span>
       </button>
     </div>
 
     <div class="nodus-card overflow-hidden">
-      <div class="overflow-x-auto">
+      <!-- Mobile Cards View -->
+      <div class="md:hidden divide-y divide-[#F3F1F1]">
+        <div
+          v-for="u in pagination.paginatedItems.value"
+          :key="`mob-${u.id}`"
+          class="p-4 space-y-2.5"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-medium text-sm text-[#111111] truncate">{{ u.name }}</p>
+              <p class="text-xs font-mono text-[#8C8C8C] truncate mt-0.5">{{ u.email }}</p>
+            </div>
+            <button
+              type="button"
+              class="h-8 px-3.5 rounded-full text-xs font-medium transition-colors cursor-pointer shrink-0"
+              :class="store.currentUser.id === u.id ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F5F4F4] text-[#111111]'"
+              @click="simulateUser(u.id, u.role)"
+            >
+              {{ store.currentUser.id === u.id ? 'Activo' : 'Simular' }}
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span
+              class="text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap"
+              :class="u.role === 'super_admin' ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F1F0F0] text-[#111111]'"
+            >
+              {{ ROLE_META[u.role].label }}
+            </span>
+            <span class="text-[#8C8C8C] whitespace-nowrap">
+              {{ u.branchIds.length === 0 ? `Todas (${store.branches.length})` : `${u.branchIds.length} unidad(es)` }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Table View -->
+      <div class="hidden md:block overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-[#EFEFEF] text-[11px] font-medium text-[#8C8C8C]">
@@ -77,20 +125,20 @@ function handleCreateUser() {
               <td class="py-3.5 px-4 text-xs font-mono text-[#555555]">{{ u.email }}</td>
               <td class="py-3.5 px-4">
                 <span
-                  class="text-xs font-medium px-3 py-1 rounded-full"
-                  :class="u.role === 'super_admin' ? 'bg-[#87EC1F] text-[#111111] font-semibold' : 'bg-[#F1F0F0] text-[#111111]'"
+                  class="text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap"
+                  :class="u.role === 'super_admin' ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F1F0F0] text-[#111111]'"
                 >
                   {{ ROLE_META[u.role].label }}
                 </span>
               </td>
-              <td class="py-3.5 px-4 text-xs text-[#555555]">
+              <td class="py-3.5 px-4 text-xs text-[#555555] whitespace-nowrap">
                 {{ u.branchIds.length === 0 ? `Todas (${store.branches.length} unidades)` : `${u.branchIds.length} unidad(es)` }}
               </td>
               <td class="py-3.5 px-5 text-right">
                 <button
                   type="button"
                   class="h-8 px-3.5 rounded-full text-xs font-medium transition-colors cursor-pointer"
-                  :class="store.currentUser.id === u.id ? 'bg-[#87EC1F] text-[#111111] font-semibold' : 'bg-[#F5F4F4] text-[#111111] hover:bg-[#111111] hover:text-white'"
+                  :class="store.currentUser.id === u.id ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F5F4F4] text-[#111111] hover:bg-[#111111] hover:text-white'"
                   @click="simulateUser(u.id, u.role)"
                 >
                   {{ store.currentUser.id === u.id ? 'Activo' : 'Simular' }}
@@ -110,55 +158,30 @@ function handleCreateUser() {
       />
     </div>
 
-    <div
-      v-if="showModal"
-      class="fixed inset-0 z-50 bg-[#111111]/60 backdrop-blur-xs flex items-center justify-center p-4"
-      @click.self="showModal = false"
-    >
-      <div class="bg-white rounded-3xl border border-[#ECEAEA] max-w-md w-full overflow-hidden">
-        <div class="px-6 py-5 border-b border-[#F1F0F0] flex items-center justify-between">
-          <h2 class="text-lg font-medium text-[#111111]">Invitar Usuario</h2>
-          <button type="button" class="w-9 h-9 rounded-full bg-[#F5F4F4] flex items-center justify-center cursor-pointer" @click="showModal = false">
-            <UIcon name="i-lucide-x" class="w-4 h-4" />
-          </button>
-        </div>
-
-        <form class="p-6 space-y-3.5" @submit.prevent="handleCreateUser">
-          <div>
-            <label class="block text-xs font-medium text-[#555555] mb-1">Nombre completo</label>
-            <input v-model="form.name" required class="w-full h-10 px-4 rounded-full border border-[#E8E6E6] text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-[#555555] mb-1">Correo electrónico</label>
-            <input v-model="form.email" type="email" required class="w-full h-10 px-4 rounded-full border border-[#E8E6E6] text-xs">
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-[#555555] mb-1">Rol</label>
-            <select v-model="form.role" class="w-full h-10 px-4 rounded-full border border-[#E8E6E6] text-xs bg-white">
-              <option v-if="store.isSuperAdmin" value="super_admin">Super Admin (Fundere)</option>
-              <option value="org_admin">Corporativo</option>
-              <option value="auditor">Auditor / Evaluador</option>
-              <option value="branch_manager">Gerente de Sucursal</option>
-              <option value="franchisee">Franquiciatario</option>
-            </select>
-          </div>
-          <div v-if="form.role !== 'org_admin' && form.role !== 'super_admin'">
-            <label class="block text-xs font-medium text-[#555555] mb-1">Sucursal principal</label>
-            <select v-model="form.branchId" class="w-full h-10 px-4 rounded-full border border-[#E8E6E6] text-xs bg-white">
-              <option v-for="b in store.branches" :key="b.id" :value="b.id">{{ b.name }} ({{ b.city }})</option>
-            </select>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="h-10 px-5 rounded-full bg-[#F5F4F4] text-xs font-medium cursor-pointer" @click="showModal = false">
-              Cancelar
-            </button>
-            <button type="submit" class="h-10 px-6 rounded-full bg-[#111111] hover:bg-[#87EC1F] hover:text-[#111111] text-white text-xs font-medium transition-colors cursor-pointer">
-              Crear cuenta
-            </button>
-          </div>
+    <UModal v-model:open="showModal" title="Invitar Usuario" description="Asigna un rol y alcance de sucursales en tu organización.">
+      <template #body>
+        <form id="create-user-form" class="space-y-4" @submit.prevent="handleCreateUser">
+          <UFormField label="Nombre completo" required>
+            <UInput v-model="form.name" required placeholder="Ej. Ana García" size="md" class="w-full" />
+          </UFormField>
+          <UFormField label="Correo electrónico" required>
+            <UInput v-model="form.email" type="email" required placeholder="ana@empresa.mx" size="md" class="w-full" />
+          </UFormField>
+          <UFormField label="Rol">
+            <USelect v-model="form.role" :items="roleOptions" value-key="value" size="md" class="w-full" />
+          </UFormField>
+          <UFormField v-if="form.role !== 'org_admin' && form.role !== 'super_admin'" label="Sucursal principal">
+            <USelect v-model="form.branchId" :items="branchOptions" value-key="value" size="md" class="w-full" />
+          </UFormField>
         </form>
-      </div>
-    </div>
+      </template>
+
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <UButton color="neutral" variant="soft" label="Cancelar" @click="showModal = false" />
+          <UButton type="submit" form="create-user-form" color="primary" class="font-bold !text-white" label="Crear cuenta" />
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

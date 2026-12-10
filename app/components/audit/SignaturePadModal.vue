@@ -148,7 +148,7 @@ function confirmSignature() {
           </button>
           <button
             type="button"
-            class="h-11 px-6 rounded-full bg-[#111111] hover:bg-[#87EC1F] hover:text-[#111111] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+            class="h-11 px-6 rounded-full bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             @click="confirmSignature"
           >
             <UIcon name="i-lucide-check" class="w-4 h-4" />

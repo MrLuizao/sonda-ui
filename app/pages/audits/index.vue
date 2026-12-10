@@ -42,6 +42,19 @@ const selectedBranch = computed(() =>
   store.branches.find(b => b.id === newForm.branchId)
 )
 
+const branchSelectOptions = computed(() =>
+  store.visibleBranches.map(b => ({
+    label: `${b.name} — ${b.city} (${b.type === 'FOOD_COURT' ? 'Food Court' : 'Con Comedor'})`,
+    value: b.id
+  }))
+)
+
+watch(() => store.visibleBranches, (list) => {
+  if (!list.some(b => b.id === newForm.branchId)) {
+    newForm.branchId = list[0]?.id ?? ''
+  }
+}, { immediate: true })
+
 function handleCreateAudit() {
   if (!newForm.branchId) return
   const created = store.createAudit({
@@ -72,10 +85,10 @@ function handleCreateAudit() {
       <button
         v-if="canCreateAudit"
         type="button"
-        class="h-11 px-5 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+        class="h-11 px-5 rounded-full bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
         @click="showNewModal = true"
       >
-        <span class="w-2 h-2 rounded-full bg-[#87EC1F]" />
+        <UIcon name="i-lucide-plus" class="w-4 h-4" />
         <span>Nueva Auditoría</span>
       </button>
     </div>
@@ -166,7 +179,7 @@ function handleCreateAudit() {
           <div class="h-2 w-full rounded-full bg-[#F1F0F0] overflow-hidden">
             <div
               class="h-full rounded-full transition-all"
-              :class="audit.summary.finalPercentage >= 95 ? 'bg-[#87EC1F]' : audit.summary.finalPercentage >= 80 ? 'bg-[#111111]' : audit.summary.finalPercentage >= 70 ? 'bg-[#FFE11B]' : 'bg-[#FE6233]'"
+              :class="audit.summary.finalPercentage >= 95 ? 'bg-[#10B981]' : audit.summary.finalPercentage >= 80 ? 'bg-[#FE6233]' : audit.summary.finalPercentage >= 70 ? 'bg-[#F59E0B]' : 'bg-[#E11D48]'"
               :style="{ width: `${Math.min(100, audit.summary.finalPercentage)}%` }"
             />
           </div>
@@ -177,7 +190,7 @@ function handleCreateAudit() {
           <span class="inline-flex items-center gap-1.5 font-medium text-[#111111]">
             <span
               class="w-2 h-2 rounded-full"
-              :class="audit.managerSignature ? 'bg-[#87EC1F]' : 'bg-[#FFE11B]'"
+              :class="audit.managerSignature ? 'bg-[#10B981]' : 'bg-[#F59E0B]'"
             />
             {{ audit.managerSignature ? 'Firmada' : 'Pendiente firma' }}
           </span>
@@ -202,99 +215,59 @@ function handleCreateAudit() {
       <p class="text-xs text-[#8C8C8C] mt-1">Ajusta la búsqueda o inicia una nueva evaluación operativa.</p>
     </div>
 
-    <!-- Modal: New Audit -->
-    <div
-      v-if="showNewModal"
-      class="fixed inset-0 z-50 bg-[#111111]/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-      @click.self="showNewModal = false"
+    <!-- Modal: New Audit (Nuxt UI) -->
+    <UModal
+      v-model:open="showNewModal"
+      title="Iniciar Nueva Auditoría"
+      :description="`${store.activeTemplate.name} (v${store.activeTemplate.version})`"
     >
-      <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-[#ECEAEA] overflow-hidden">
-        <div class="px-6 py-5 border-b border-[#F1F0F0] flex items-center justify-between">
-          <div>
-            <h2 class="text-lg font-medium text-[#111111]">Iniciar Nueva Auditoría</h2>
-            <p class="text-xs text-[#8C8C8C] mt-0.5">{{ store.activeTemplate.name }} (v{{ store.activeTemplate.version }})</p>
-          </div>
-          <button
-            type="button"
-            class="w-9 h-9 rounded-full bg-[#F5F4F4] hover:bg-[#EAE8E8] flex items-center justify-center cursor-pointer"
-            @click="showNewModal = false"
-          >
-            <UIcon name="i-lucide-x" class="w-4 h-4 text-[#111111]" />
-          </button>
-        </div>
-
-        <form class="p-6 space-y-4" @submit.prevent="handleCreateAudit">
-          <div>
-            <label class="block text-xs font-medium text-[#555555] mb-1.5">Sucursal</label>
-            <select
+      <template #body>
+        <form id="create-audit-form" class="space-y-4" @submit.prevent="handleCreateAudit">
+          <UFormField label="Sucursal" required>
+            <USelect
               v-model="newForm.branchId"
-              required
-              class="w-full h-11 px-4 rounded-full border border-[#E8E6E6] text-sm bg-white focus:outline-none focus:border-[#111111]"
-            >
-              <option v-for="b in store.visibleBranches" :key="b.id" :value="b.id">
-                {{ b.name }} — {{ b.city }} ({{ b.type === 'FOOD_COURT' ? 'Food Court' : 'Con Comedor' }})
-              </option>
-            </select>
-            <p v-if="selectedBranch?.type === 'FOOD_COURT'" class="text-xs text-[#555555] bg-[#F7F5F5] rounded-2xl px-3.5 py-2 mt-2 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#FFE11B] shrink-0" />
-              Food Court detectado: Exterior, Comedor y Sanitarios se pre-marcan en N/A automáticamente.
-            </p>
+              :items="branchSelectOptions"
+              value-key="value"
+              size="md"
+              class="w-full"
+            />
+            <template v-if="selectedBranch?.type === 'FOOD_COURT'" #hint>
+              Food Court: Exterior y Sanitarios se pre-marcan en N/A.
+            </template>
+          </UFormField>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <UFormField label="Periodo (Mes)" required>
+              <UInput v-model="newForm.period" type="month" required size="md" class="w-full" />
+            </UFormField>
+            <UFormField label="Fecha de visita" required>
+              <UInput v-model="newForm.auditDate" type="date" required size="md" class="w-full" />
+            </UFormField>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-[#555555] mb-1.5">Periodo (Mes)</label>
-              <input
-                v-model="newForm.period"
-                type="month"
-                required
-                class="w-full h-11 px-4 rounded-full border border-[#E8E6E6] text-sm focus:outline-none focus:border-[#111111]"
-              >
-            </div>
-            <div>
-              <label class="block text-xs font-medium text-[#555555] mb-1.5">Fecha de visita</label>
-              <input
-                v-model="newForm.auditDate"
-                type="date"
-                required
-                class="w-full h-11 px-4 rounded-full border border-[#E8E6E6] text-sm focus:outline-none focus:border-[#111111]"
-              >
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-[#555555] mb-1.5">Tipo de visita</label>
+          <UFormField label="Tipo de visita">
             <div class="nodus-pill-bar grid grid-cols-3 gap-1">
               <button
                 v-for="vt in (['MENSUAL', 'REVISITA', 'EXTRAORDINARIA'] as VisitType[])"
                 :key="vt"
                 type="button"
                 class="h-9 rounded-full text-xs font-medium transition-all cursor-pointer"
-                :class="newForm.visitType === vt ? 'bg-white text-[#111111] shadow-xs' : 'text-[#666666]'"
+                :class="newForm.visitType === vt ? 'bg-white text-[#111111]' : 'text-[#666666]'"
                 @click="newForm.visitType = vt"
               >
                 {{ vt }}
               </button>
             </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              class="h-11 px-5 rounded-full bg-[#F5F4F4] text-xs font-medium text-[#111111] cursor-pointer"
-              @click="showNewModal = false"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="h-11 px-6 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-medium transition-colors cursor-pointer"
-            >
-              Comenzar evaluación
-            </button>
-          </div>
+          </UFormField>
         </form>
-      </div>
-    </div>
+      </template>
+
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <UButton color="neutral" variant="soft" label="Cancelar" @click="showNewModal = false" />
+          <UButton type="submit" form="create-audit-form" color="primary" class="font-bold !text-white" label="Comenzar evaluación" />
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

@@ -14,16 +14,25 @@ function toggleColorMode() {
 
 const isBrowserOffline = ref(false)
 const showRoleMenu = ref(false)
+const showMobileMore = ref(false)
 
 onMounted(() => {
   isBrowserOffline.value = !navigator.onLine
   const onOnline = () => { isBrowserOffline.value = false }
   const onOffline = () => { isBrowserOffline.value = true }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      showRoleMenu.value = false
+      showMobileMore.value = false
+    }
+  }
   window.addEventListener('online', onOnline)
   window.addEventListener('offline', onOffline)
+  window.addEventListener('keydown', onKeyDown)
   onUnmounted(() => {
     window.removeEventListener('online', onOnline)
     window.removeEventListener('offline', onOffline)
+    window.removeEventListener('keydown', onKeyDown)
   })
 })
 
@@ -58,6 +67,10 @@ const navItems = computed<NavItem[]>(() => {
 })
 
 const mobileDockItems = computed(() => navItems.value.slice(0, 4))
+const mobileOverflowItems = computed(() => navItems.value.slice(4))
+const isOverflowActive = computed(() =>
+  mobileOverflowItems.value.some(item => isActive(item.to))
+)
 
 const userInitials = computed(() =>
   store.currentUser.name
@@ -150,7 +163,7 @@ function handleSwitchUser(userId: string) {
             >
               <span
                 class="w-7 h-7 rounded-full text-[11px] font-semibold flex items-center justify-center shrink-0"
-                :class="store.isSuperAdmin ? 'bg-[#87EC1F] text-[#111111]' : 'bg-[#111111] text-white'"
+                :class="store.isSuperAdmin ? 'bg-[#FE6233] text-white' : 'bg-[#111111] text-white'"
               >
                 {{ userInitials }}
               </span>
@@ -187,6 +200,13 @@ function handleSwitchUser(userId: string) {
             </button>
           </div>
 
+          <!-- Click-outside backdrop for Account Popover -->
+          <div
+            v-if="showRoleMenu"
+            class="fixed inset-0 z-40"
+            @click="showRoleMenu = false"
+          />
+
           <!-- Unified Account, Workspace (Super Admin) & Session Popover -->
           <div
             v-if="showRoleMenu"
@@ -212,7 +232,7 @@ function handleSwitchUser(userId: string) {
                 </div>
                 <span
                   v-if="ws.id === store.activeWorkspaceId"
-                  class="w-2.5 h-2.5 rounded-full bg-[#87EC1F] shrink-0"
+                  class="w-2.5 h-2.5 rounded-full bg-[#FE6233] shrink-0"
                 />
               </button>
             </div>
@@ -222,7 +242,7 @@ function handleSwitchUser(userId: string) {
                 Cambiar cuenta (Demo)
               </p>
               <button
-                v-for="u in store.users"
+                v-for="u in store.selectableUsers"
                 :key="u.id"
                 type="button"
                 class="w-full text-left px-3 py-2 rounded-2xl text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer focus:outline-none"
@@ -232,7 +252,7 @@ function handleSwitchUser(userId: string) {
                 <span class="truncate">{{ u.name }}</span>
                 <span
                   class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0"
-                  :class="u.role === 'super_admin' ? 'bg-[#87EC1F] text-[#111111]' : 'bg-white border border-[#E8E6E6] text-[#111111]'"
+                  :class="u.role === 'super_admin' ? 'bg-[#FE6233] text-white' : 'bg-white border border-[#E8E6E6] text-[#111111]'"
                 >
                   {{ ROLE_META[u.role].shortLabel }}
                 </span>
@@ -283,25 +303,73 @@ function handleSwitchUser(userId: string) {
       <slot />
     </main>
 
+    <!-- Mobile Overflow Sheet (Sucursales, Plantillas, Usuarios, Plataforma) -->
+    <div
+      v-if="showMobileMore && mobileOverflowItems.length > 0"
+      class="lg:hidden fixed inset-0 z-30 bg-[#111111]/40 backdrop-blur-[1px]"
+      @click="showMobileMore = false"
+    >
+      <div
+        class="fixed bottom-20 inset-x-4 bg-white border border-[#E8E6E6] rounded-3xl p-3 shadow-2xl space-y-1"
+        @click.stop
+      >
+        <p class="px-3 pt-1 pb-1.5 text-[11px] font-semibold text-[#8C8C8C]">Administración</p>
+        <NuxtLink
+          v-for="item in mobileOverflowItems"
+          :key="item.to"
+          :to="item.to"
+          class="flex items-center gap-3 h-11 px-3.5 rounded-2xl text-sm font-medium transition-colors cursor-pointer"
+          :class="isActive(item.to) ? 'bg-[#111111] text-white' : 'text-[#111111] hover:bg-[#F7F5F5]'"
+          @click="showMobileMore = false"
+        >
+          <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
+          <span>{{ item.label }}</span>
+        </NuxtLink>
+      </div>
+    </div>
+
     <!-- Mobile Bottom Pill Dock -->
     <nav
-      class="lg:hidden fixed bottom-3 inset-x-4 bg-[#111111] text-white rounded-full h-15 px-2 flex items-center justify-around z-30 shadow-xl"
+      class="lg:hidden fixed bottom-3 inset-x-4 bg-white/95 dark:bg-[#191818]/95 backdrop-blur-md border border-[#E6E2E0] dark:border-[#2D2A2A] rounded-full h-15 px-2 flex items-center justify-around z-40 shadow-sm"
       aria-label="Navegación móvil"
     >
       <NuxtLink
         v-for="item in mobileDockItems"
         :key="item.to"
         :to="item.to"
-        class="relative flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer min-h-[42px]"
-        :class="isActive(item.to) ? 'bg-[#87EC1F] text-[#111111] font-semibold' : 'text-white/75'"
+        class="relative flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer min-h-[42px]"
+        :class="isActive(item.to)
+          ? 'bg-[#FE6233] text-[#111111] font-semibold'
+          : 'text-neutral-600 hover:text-neutral-950 dark:text-white/75 dark:hover:text-white'"
+        @click="showMobileMore = false"
       >
-        <UIcon :name="item.icon" class="w-4 h-4 shrink-0" />
-        <span v-if="isActive(item.to)">{{ item.shortLabel }}</span>
+        <UIcon v-if="!isActive(item.to)" :name="item.icon" class="w-4 h-4 shrink-0" />
+        <span v-else class="text-[#111111] px-1">{{ item.shortLabel }}</span>
         <span
           v-if="item.badge && item.badge > 0 && !isActive(item.to)"
           class="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#FE6233]"
         />
       </NuxtLink>
+
+      <button
+        v-if="mobileOverflowItems.length > 0"
+        type="button"
+        class="relative flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer min-h-[42px]"
+        :class="isOverflowActive
+          ? 'bg-[#FE6233] text-[#111111] font-semibold'
+          : showMobileMore
+            ? 'bg-[#F1F0F0] text-[#111111] dark:bg-white/15 dark:text-white'
+            : 'text-neutral-600 hover:text-neutral-950 dark:text-white/75 dark:hover:text-white'"
+        aria-label="Más opciones de administración"
+        @click="showMobileMore = !showMobileMore"
+      >
+        <UIcon
+          v-if="!isOverflowActive"
+          :name="showMobileMore ? 'i-lucide-x' : 'i-lucide-ellipsis-vertical'"
+          class="w-4 h-4 shrink-0"
+        />
+        <span v-else class="text-[#111111] px-1">Admin</span>
+      </button>
     </nav>
   </div>
 </template>

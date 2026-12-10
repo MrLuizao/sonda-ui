@@ -53,16 +53,21 @@ export const useAuditStore = defineStore('audit', {
   state: () => {
     const config = useRuntimeConfig()
     const showInternalWorkspaces = Boolean(config.public.showInternalWorkspaces)
+    const showSuperAdminOption = config.public.showSuperAdminOption !== false
     const configuredDefault = String(config.public.defaultWorkspaceId || 'cafe-nomada')
     const workspaces = createInitialWorkspacesMap()
     const safeDefaultId = (!showInternalWorkspaces && INTERNAL_WORKSPACE_IDS.has(configuredDefault))
       ? 'cafe-nomada'
       : configuredDefault
     const initial = workspaces[safeDefaultId] ?? workspaces['cafe-nomada']!
+    const defaultUser = showSuperAdminOption
+      ? initial.users[0]!
+      : (initial.users.find(u => u.role !== 'super_admin') ?? initial.users[0]!)
     return {
       hydrated: false,
       isAuthenticated: false,
       showInternalWorkspaces,
+      showSuperAdminOption,
       defaultWorkspaceId: initial.id,
       isOfflineSimulated: false,
       pendingSyncCount: 0,
@@ -70,7 +75,7 @@ export const useAuditStore = defineStore('audit', {
       workspaces,
       organization: deepClone(initial.organization) as Organization,
       users: deepClone(initial.users) as AppUser[],
-      currentUserId: initial.users[0]!.id,
+      currentUserId: defaultUser.id,
       branches: deepClone(initial.branches) as Branch[],
       templates: deepClone(initial.templates) as AuditTemplate[],
       audits: deepClone(initial.audits) as Audit[],
@@ -79,6 +84,11 @@ export const useAuditStore = defineStore('audit', {
   },
 
   getters: {
+    selectableUsers(state): AppUser[] {
+      return state.showSuperAdminOption
+        ? state.users
+        : state.users.filter(u => u.role !== 'super_admin')
+    },
     availableWorkspaces(state): Array<{ id: string; label: string; industryLabel: string; branchCount: number }> {
       return Object.values(state.workspaces)
         .filter(ws => state.showInternalWorkspaces || !INTERNAL_WORKSPACE_IDS.has(ws.id))
@@ -182,9 +192,12 @@ export const useAuditStore = defineStore('audit', {
       this.templates = deepClone(ws.templates)
       this.audits = deepClone(ws.audits)
       this.actionItems = deepClone(ws.actionItems)
-      this.currentUserId = (preferredUserId && this.users.some(u => u.id === preferredUserId))
+      const allowedUsers = this.showSuperAdminOption
+        ? this.users
+        : this.users.filter(u => u.role !== 'super_admin')
+      this.currentUserId = (preferredUserId && allowedUsers.some(u => u.id === preferredUserId))
         ? preferredUserId
-        : (this.users[0]?.id ?? '')
+        : (allowedUsers[0]?.id ?? this.users[0]?.id ?? '')
     },
 
     persistToStorage() {

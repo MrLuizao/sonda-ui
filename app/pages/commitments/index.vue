@@ -108,7 +108,7 @@ function handleReview(item: ActionItem, decision: 'APPROVED' | 'REJECTED') {
       <div class="nodus-card p-5">
         <div class="flex items-center justify-between">
           <p class="text-xs text-[#8C8C8C]">Subsanados</p>
-          <span class="w-2.5 h-2.5 rounded-full bg-[#87EC1F]" />
+          <span class="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
         </div>
         <p class="text-[36px] font-light text-[#111111] tabular-nums leading-none mt-2">{{ stats.approved }}</p>
       </div>
@@ -201,9 +201,9 @@ function handleReview(item: ActionItem, decision: 'APPROVED' | 'REJECTED') {
             <p v-else class="text-xs text-[#8C8C8C] italic py-3">Sin fotografía adjunta en el hallazgo.</p>
           </div>
 
-          <div class="border border-[#87EC1F]/50 bg-[#F7FDE9] rounded-2xl p-4 space-y-2.5">
+          <div class="border border-[#10B981]/40 bg-[#ECFDF5] rounded-2xl p-4 space-y-2.5">
             <p class="text-xs font-medium text-[#111111] flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-[#87EC1F] text-[#111111] flex items-center justify-center">
+              <span class="w-5 h-5 rounded-full bg-[#10B981] text-white flex items-center justify-center">
                 <UIcon name="i-lucide-check" class="w-3 h-3" />
               </span>
               Evidencia DESPUÉS (Subsanación)
@@ -218,16 +218,16 @@ function handleReview(item: ActionItem, decision: 'APPROVED' | 'REJECTED') {
               @update:photos="getDraft(item).photosAfter = $event"
             />
 
-            <div v-if="canUploadAfter && item.status !== 'APPROVED'" class="space-y-2 pt-1">
-              <input
+            <div v-if="canUploadAfter && item.status !== 'APPROVED'" class="space-y-2.5 pt-1">
+              <textarea
                 v-model="getDraft(item).managerNotes"
-                type="text"
+                rows="2"
                 placeholder="Comentario del gerente sobre la corrección..."
-                class="w-full h-9 px-3.5 rounded-full border border-[#DCE5C6] bg-white text-xs"
-              >
+                class="w-full min-h-[72px] px-3.5 py-2.5 rounded-2xl border border-[#DCE5C6] bg-white text-sm text-[#111111] placeholder:text-[#8C8C8C] focus:outline-none focus:border-[#111111]"
+              />
               <button
                 type="button"
-                class="h-9 px-4 rounded-full bg-[#111111] hover:bg-[#87EC1F] hover:text-[#111111] text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+                class="h-10 px-4 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 @click="submitEvidence(item)"
               >
                 <UIcon name="i-lucide-upload" class="w-3.5 h-3.5" />
@@ -244,25 +244,25 @@ function handleReview(item: ActionItem, decision: 'APPROVED' | 'REJECTED') {
         <!-- Auditor Validation Bar -->
         <div
           v-if="canReview && item.status === 'SUBMITTED'"
-          class="bg-[#F7F5F5] border border-[#E8E6E6] rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center gap-3"
+          class="bg-[#F7F5F5] border border-[#E8E6E6] rounded-2xl p-4 space-y-3"
         >
-          <input
+          <textarea
             v-model="getDraft(item).reviewNotes"
-            type="text"
+            rows="2"
             placeholder="Comentario de validación del auditor (opcional)..."
-            class="flex-1 h-9 px-4 rounded-full border border-[#E8E6E6] bg-white text-xs"
-          >
-          <div class="flex items-center gap-2 shrink-0">
+            class="w-full min-h-[72px] px-3.5 py-2.5 rounded-2xl border border-[#E8E6E6] bg-white text-sm text-[#111111] placeholder:text-[#8C8C8C] focus:outline-none focus:border-[#111111]"
+          />
+          <div class="flex items-center justify-end gap-2">
             <button
               type="button"
-              class="h-9 px-4 rounded-full bg-white border border-[#FE6233] text-[#FE6233] hover:bg-[#FE6233] hover:text-white text-xs font-medium transition-colors cursor-pointer"
+              class="h-10 px-4 rounded-full bg-white border border-[#FE6233] text-[#FE6233] hover:bg-[#FE6233] hover:text-white text-xs font-bold flex items-center justify-center transition-colors cursor-pointer"
               @click="handleReview(item, 'REJECTED')"
             >
               Rechazar
             </button>
             <button
               type="button"
-              class="h-9 px-4 rounded-full bg-[#87EC1F] hover:bg-[#76D815] text-[#111111] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              class="h-10 px-5 rounded-full bg-[#10B981] hover:bg-[#059669] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               @click="handleReview(item, 'APPROVED')"
             >
               <UIcon name="i-lucide-check" class="w-3.5 h-3.5" />
@@ -289,7 +289,7 @@ function handleReview(item: ActionItem, decision: 'APPROVED' | 'REJECTED') {
     </div>
 
     <div v-else class="nodus-card p-12 text-center">
-      <span class="w-12 h-12 rounded-full bg-[#87EC1F] text-[#111111] flex items-center justify-center mx-auto mb-3">
+      <span class="w-12 h-12 rounded-full bg-[#10B981] text-white flex items-center justify-center mx-auto mb-3">
         <UIcon name="i-lucide-check" class="w-6 h-6" />
       </span>
       <p class="text-sm font-medium text-[#111111]">Sin compromisos en esta vista</p>

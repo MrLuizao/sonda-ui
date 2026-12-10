@@ -6,17 +6,20 @@
   --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-  --color-nodus-canvas: #F7F5F5;
+  --color-sonda-coral: #FE6233;
+  --color-sonda-coral-hover: #E55025;
+  --color-sonda-amber: #F59E0B;
+  --color-sonda-emerald: #10B981;
+  --color-sonda-rose: #E11D48;
+
+  --color-nodus-canvas: #F8F6F5;
   --color-nodus-card: #FFFFFF;
-  --color-nodus-muted: #F1F0F0;
-  --color-nodus-pill: #EFEFEF;
-  --color-nodus-border: #E8E6E6;
-  --color-nodus-ink: #111111;
-  --color-nodus-secondary: #555555;
-  --color-nodus-subtle: #8C8C8C;
-  --color-nodus-lime: #87EC1F;
-  --color-nodus-yellow: #FFE11B;
-  --color-nodus-coral: #FE6233;
+  --color-nodus-muted: #F2EFEE;
+  --color-nodus-pill: #EFECEB;
+  --color-nodus-border: #EAE6E4;
+  --color-nodus-ink: #141212;
+  --color-nodus-secondary: #575352;
+  --color-nodus-subtle: #8C8684;
 }
 
 @layer base {
@@ -31,17 +34,17 @@
   body {
     background-color: var(--color-nodus-canvas);
     background-image:
-      radial-gradient(60% 340px at 50% 0%, rgba(135, 236, 31, 0.09) 0%, rgba(255, 225, 27, 0.05) 45%, rgba(247, 245, 245, 0) 100%);
+      radial-gradient(60% 340px at 50% 0%, rgba(254, 98, 51, 0.08) 0%, rgba(245, 158, 11, 0.04) 48%, rgba(248, 246, 245, 0) 100%);
     background-repeat: no-repeat;
     transition: background-color 180ms ease, color 180ms ease;
   }
 
   html.dark,
   html.dark body {
-    background-color: #0E0E10;
-    color: #F4F4F5;
+    background-color: #0F0E0E;
+    color: #F5F3F2;
     background-image:
-      radial-gradient(60% 360px at 50% 0%, rgba(135, 236, 31, 0.08) 0%, rgba(254, 98, 51, 0.04) 45%, rgba(14, 14, 16, 0) 100%);
+      radial-gradient(60% 360px at 50% 0%, rgba(254, 98, 51, 0.11) 0%, rgba(245, 158, 11, 0.04) 45%, rgba(15, 14, 14, 0) 100%);
   }
 }
 
@@ -49,53 +52,62 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature Nodus Cards & Surfaces */
+/* Signature Flat Cards & Surfaces (crisp borders, no muddy shadows) */
 .nodus-card {
   background-color: #FFFFFF;
-  border: 1px solid #ECEAEA;
+  border: 1px solid #ECE8E6;
   border-radius: 24px;
-  box-shadow: 0 2px 14px rgba(17, 17, 17, 0.025);
 }
 
 .dark .nodus-card {
-  background-color: #161619;
-  border-color: #27272B;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  background-color: #171616;
+  border-color: #2A2727;
 }
 
 .nodus-pill-bar {
-  background-color: #EFEFEF;
+  background-color: #EFECEB;
   border-radius: 9999px;
   padding: 4px;
 }
 
 .dark .nodus-pill-bar {
-  background-color: #1E1E22;
+  background-color: #1E1C1C;
+  border: 1px solid #2A2727;
 }
 
+/* Flat Editorial KPI Readout (clearly a metric, never confused with a button) */
 .nodus-lime-callout {
-  background: linear-gradient(135deg, #F6F8B5 0%, #9EF038 52%, #D4F9A6 100%);
-  box-shadow: 0 10px 26px rgba(135, 236, 31, 0.28);
+  background-color: #FFF4EF;
+  border: 1px solid rgba(254, 98, 51, 0.22);
+  color: #141212;
 }
 
+.dark .nodus-lime-callout {
+  background-color: rgba(254, 98, 51, 0.1);
+  border: 1px solid rgba(254, 98, 51, 0.28);
+  color: #F5F3F2;
+}
+
+/* Warm Amber Stripes (Subsanación) */
 .nodus-stripes-yellow {
-  background-color: #FFF9D6;
+  background-color: #FFFBEB;
   background-image: repeating-linear-gradient(
     90deg,
-    #FFE11B 0px,
-    #FFE11B 3.5px,
+    #F59E0B 0px,
+    #F59E0B 3.5px,
     transparent 3.5px,
     transparent 6.5px
   );
 }
 
 .dark .nodus-stripes-yellow {
-  background-color: rgba(255, 225, 27, 0.12);
-  border-color: rgba(255, 225, 27, 0.35);
+  background-color: rgba(245, 158, 11, 0.11);
+  border-color: rgba(245, 158, 11, 0.3);
 }
 
+/* Brand Coral / Crimson Stripes (Alertas) */
 .nodus-stripes-coral {
-  background-color: #FFEBE5;
+  background-color: #FFF1EC;
   background-image: repeating-linear-gradient(
     90deg,
     #FE6233 0px,
@@ -106,90 +118,146 @@
 }
 
 .dark .nodus-stripes-coral {
-  background-color: rgba(254, 98, 51, 0.14);
-  border-color: rgba(254, 98, 51, 0.35);
+  background-color: rgba(254, 98, 51, 0.13);
+  border-color: rgba(254, 98, 51, 0.32);
 }
 
-.nodus-stripes-lime {
-  background-color: #ECFCD8;
-  background-image: repeating-linear-gradient(
-    90deg,
-    #87EC1F 0px,
-    #87EC1F 3.5px,
-    transparent 3.5px,
-    transparent 6.5px
-  );
-}
-
-/* Global Dark Mode surface & ink harmonization for all Nodus screens */
+/* ============================================================================
+   DARK MODE HARMONIZATION — Warm Charcoal + Sonda Coral
+   ============================================================================ */
 .dark header {
-  background-color: rgba(14, 14, 16, 0.86) !important;
+  background-color: rgba(15, 14, 14, 0.88) !important;
 }
 
-.dark .bg-white:not(.nodus-keep-light) {
-  background-color: #161619;
+.dark .bg-white {
+  background-color: #191818;
+}
+
+.dark .nodus-pill-bar .bg-white {
+  background-color: #2B2828;
+  color: #FFFFFF;
 }
 
 .dark .bg-\[\#F7F5F5\],
 .dark .bg-\[\#FAF9F9\],
 .dark .bg-\[\#FAF8F7\] {
-  background-color: #1B1B1F;
+  background-color: #1E1C1C;
 }
 
 .dark .bg-\[\#F5F4F4\],
 .dark .bg-\[\#F1F0F0\],
 .dark .bg-\[\#EFEFEF\] {
-  background-color: #232328;
+  background-color: #262424;
+}
+
+/* Calm tinted dark surfaces for semantic callouts */
+.dark .bg-\[\#ECFDF5\],
+.dark .bg-\[\#F7FDE9\],
+.dark .bg-\[\#ECFCD8\] {
+  background-color: rgba(16, 185, 129, 0.11);
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.dark .bg-\[\#FFFBEB\],
+.dark .bg-\[\#FFFDF0\],
+.dark .bg-\[\#FFF7CC\] {
+  background-color: rgba(245, 158, 11, 0.11);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.dark .bg-\[\#FFF1EC\],
+.dark .bg-\[\#FFF8F6\],
+.dark .bg-\[\#FFEBE5\] {
+  background-color: rgba(254, 98, 51, 0.12);
+  border-color: rgba(254, 98, 51, 0.3);
 }
 
 .dark .hover\:bg-\[\#FAF9F9\]:hover,
 .dark .hover\:bg-\[\#F7F5F5\]:hover,
 .dark .hover\:bg-\[\#F5F4F4\]:hover {
-  background-color: #26262C;
+  background-color: #2B2828;
 }
 
 .dark .border-\[\#E8E6E6\],
 .dark .border-\[\#ECEAEA\],
 .dark .border-\[\#EFEFEF\],
 .dark .border-\[\#F1F0F0\],
-.dark .border-\[\#DCDCDC\] {
-  border-color: #2A2A30;
+.dark .border-\[\#DCDCDC\],
+.dark .border-\[\#EFECEB\] {
+  border-color: #2D2A2A;
 }
 
 .dark .divide-\[\#F3F1F1\] > :not(:last-child) {
-  border-color: #232328;
+  border-color: #252222;
 }
 
-.dark .text-\[\#111111\]:not(.nodus-lime-callout *):not(.bg-\[\#87EC1F\]):not(.bg-\[\#FFE11B\]) {
-  color: #F4F4F5;
+/* Elevated Warm Charcoal for dark buttons, switches & active cards */
+.dark .bg-\[\#111111\] {
+  background-color: #2B2828;
+  color: #F5F3F2;
+  border-color: #3E3A3A;
+}
+
+.dark .bg-\[\#111111\]:hover {
+  background-color: #373333;
+}
+
+.dark .border-\[\#111111\] {
+  border-color: #FE6233;
+}
+
+/* Crisp readable ink hierarchy in Dark Mode */
+.dark .text-\[\#111111\] {
+  color: #F5F3F2;
 }
 
 .dark .text-\[\#555555\],
 .dark .text-\[\#666666\] {
-  color: #A1A1AA;
+  color: #A8A29E;
 }
 
 .dark .text-\[\#8C8C8C\],
 .dark .text-\[\#9E9E9E\] {
-  color: #8E8E98;
+  color: #908A86;
 }
 
-/* Keep crisp dark ink inside vibrant lime/yellow badges in Dark Mode */
-.dark .nodus-lime-callout,
-.dark .nodus-lime-callout p,
-.dark .nodus-lime-callout span,
-.dark .bg-\[\#87EC1F\],
-.dark .bg-\[\#FFE11B\] {
+/* Crisp subtle border on primary Coral & Emerald CTA buttons */
+button.bg-\[\#FE6233\],
+a.bg-\[\#FE6233\] {
+  border: 1.5px solid rgba(17, 17, 17, 0.16);
+}
+
+.dark button.bg-\[\#FE6233\],
+.dark a.bg-\[\#FE6233\] {
+  border: 1.5px solid rgba(255, 168, 138, 0.55);
+}
+
+button.bg-\[\#10B981\] {
+  border: 1.5px solid rgba(17, 17, 17, 0.14);
+}
+
+.dark button.bg-\[\#10B981\] {
+  border: 1.5px solid rgba(110, 231, 183, 0.5);
+}
+
+nav button.bg-\[\#FE6233\],
+nav a.bg-\[\#FE6233\] {
+  border: none !important;
+}
+
+/* Preserve dark ink on bright amber pills and mobile coral active label */
+.dark .bg-\[\#FFE11B\],
+.dark .bg-\[\#FFE11B\] *,
+.dark .bg-\[\#F59E0B\],
+.dark .bg-\[\#F59E0B\] *,
+.dark nav .bg-\[\#FE6233\] span.text-\[\#111111\] {
   color: #111111 !important;
 }
 
-.dark .bg-\[\#111111\] {
-  background-color: #F4F4F5;
-  color: #111111;
-}
-
-.dark .bg-\[\#111111\] span:not(.bg-\[\#87EC1F\]):not(.bg-\[\#FE6233\]) {
-  color: inherit;
+/* Gridlines subtly softened in Dark Mode */
+.dark svg line[stroke="#EBE9E9"],
+.dark svg line[stroke="#E5E3E3"] {
+  stroke: #2C2929;
 }
 
 @media (prefers-reduced-motion: reduce) {

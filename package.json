@@ -6,6 +6,7 @@
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
+    "deploy": "nuxt generate && npx firebase-tools deploy --only hosting",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "test": "vitest run",

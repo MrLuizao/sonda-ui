@@ -1,6 +1,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-05-15',
   devtools: { enabled: false },
+  ssr: false,
   future: {
     compatibilityVersion: 4
   },
@@ -18,6 +19,8 @@ export default defineNuxtConfig({
     public: {
       // Cambiar a true (o usar NUXT_PUBLIC_SHOW_INTERNAL_WORKSPACES=true) para habilitar Mutcha Pizza
       showInternalWorkspaces: false,
+      // Cambiar a false (o usar NUXT_PUBLIC_SHOW_SUPER_ADMIN_OPTION=false) para ocultar el acceso Super Admin en demos
+      showSuperAdminOption: false,
       defaultWorkspaceId: 'cafe-nomada',
       firebaseApiKey: '',
       firebaseAuthDomain: '',

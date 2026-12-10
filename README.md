@@ -22,20 +22,38 @@
 # 1. Instalar dependencias
 pnpm install
 
-# 2. Copiar variables de entorno (opcional)
+# 2. Copiar variables de entorno (incluye llaves de Firebase)
 cp .env.example .env
 
 # 3. Levantar servidor de desarrollo
-npx nuxt dev
+pnpm dev
 
 # 4. Ejecutar pruebas unitarias (scoring + RBAC)
-npx vitest run
-
-# 5. Compilar para producción (SSR + PWA)
-npx nuxt build
+pnpm test
 ```
 
-## Configuración de Workspaces Demo
-En `nuxt.config.ts` (o vía `.env`):
-- `NUXT_PUBLIC_SHOW_INTERNAL_WORKSPACES=false` oculta workspaces internos de prospectos.
-- `NUXT_PUBLIC_DEFAULT_WORKSPACE_ID=cafe-nomada` define el workspace inicial.
+## Build y Despliegue en Firebase Hosting (`sonda-38ccf`)
+
+El proyecto compila como SPA/PWA estático en `.output/public` (configurado en `firebase.json` y `.firebaserc`).
+
+```bash
+# 1. Iniciar sesión en Firebase CLI (solo la primera vez)
+npx firebase-tools login
+
+# 2. Construir el sitio estático + PWA
+pnpm generate
+
+# 3. Previsualizar localmente el build estático (opcional)
+npx serve .output/public
+
+# 4. Construir y publicar directamente en Firebase Hosting (https://sonda-38ccf.web.app)
+pnpm run deploy
+
+# 5. Publicar reglas de seguridad de Firestore y Storage (cuando se activen en consola)
+npx firebase-tools deploy --only firestore:rules,storage:rules
+```
+
+## Configuración de Workspaces y Demo (`nuxt.config.ts` / `.env`)
+- `NUXT_PUBLIC_SHOW_INTERNAL_WORKSPACES=false` — oculta workspaces internos de prospectos.
+- `NUXT_PUBLIC_SHOW_SUPER_ADMIN_OPTION=true` — muestra u oculta el acceso de **Super Admin** en `/login` y el header.
+- `NUXT_PUBLIC_DEFAULT_WORKSPACE_ID=cafe-nomada` — define el workspace inicial.

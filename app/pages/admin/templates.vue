@@ -71,7 +71,7 @@ function handleSaveTemplate() {
 
       <button
         type="button"
-        class="h-11 px-5 rounded-full bg-[#111111] hover:bg-[#87EC1F] hover:text-[#111111] text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+        class="h-11 px-5 rounded-full bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
         @click="handleSaveTemplate"
       >
         <UIcon name="i-lucide-save" class="w-4 h-4" />
@@ -79,7 +79,7 @@ function handleSaveTemplate() {
       </button>
     </div>
 
-    <div v-if="savedNotice" class="bg-[#87EC1F] rounded-full px-5 py-2.5 text-xs font-semibold text-[#111111] flex items-center gap-2">
+    <div v-if="savedNotice" class="bg-[#10B981] rounded-full px-5 py-2.5 text-xs font-semibold text-white flex items-center gap-2">
       <UIcon name="i-lucide-check-circle-2" class="w-4 h-4" />
       Plantilla guardada como versión v{{ draft.version }}. Se aplicará en las nuevas auditorías.
     </div>
@@ -123,7 +123,7 @@ function handleSaveTemplate() {
           <span>{{ area.code }}. {{ area.name }}</span>
           <span
             class="font-mono px-2 py-0.5 rounded-full text-[11px] tabular-nums"
-            :class="selectedAreaId === area.id ? 'bg-[#87EC1F] text-[#111111] font-semibold' : 'bg-[#F1F0F0] text-[#111111]'"
+            :class="selectedAreaId === area.id ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F1F0F0] text-[#111111]'"
           >
             {{ area.items.length }}
           </span>
@@ -135,7 +135,7 @@ function handleSaveTemplate() {
           <h2 class="text-base font-medium text-[#111111]">{{ currentArea.code }}. {{ currentArea.name }}</h2>
           <button
             type="button"
-            class="h-9 px-4 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+            class="h-9 px-4 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             @click="addNewItem"
           >
             <UIcon name="i-lucide-plus" class="w-3.5 h-3.5" />

@@ -72,7 +72,7 @@ const avgRemediation = computed(() => {
       <div class="nodus-card p-6">
         <div class="flex items-center justify-between">
           <p class="text-xs text-[#8C8C8C]">Avance subsanación</p>
-          <span class="w-2.5 h-2.5 rounded-full bg-[#87EC1F]" />
+          <span class="w-2.5 h-2.5 rounded-full bg-[#10B981]" />
         </div>
         <p class="text-[40px] font-light text-[#111111] tabular-nums leading-none mt-2">
           {{ avgRemediation.toFixed(0) }}<span class="text-xl text-[#8C8C8C] ml-0.5">%</span>
@@ -89,8 +89,8 @@ const avgRemediation = computed(() => {
           class="nodus-card p-6 flex flex-col justify-between gap-4"
         >
         <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-xl font-medium text-[#111111]">{{ branch.name }}</h2>
+          <div class="min-w-0">
+            <h2 class="text-xl font-medium text-[#111111] truncate">{{ branch.name }}</h2>
             <p class="text-xs text-[#8C8C8C] mt-0.5">
               {{ branch.city }} · {{ branch.type === 'FOOD_COURT' ? 'Food Court' : 'Con Comedor' }} · Gerente: {{ branch.managerName }}
             </p>
@@ -104,7 +104,7 @@ const avgRemediation = computed(() => {
               <CommonHealthBadge :health="latest.summary.healthStatus" size="sm" />
             </div>
           </div>
-          <span v-else class="text-xs font-medium px-3 py-1 rounded-full bg-[#F1F0F0] text-[#8C8C8C]">
+          <span v-else class="text-xs font-medium px-3 py-1 rounded-full bg-[#F1F0F0] text-[#8C8C8C] whitespace-nowrap shrink-0">
             Sin visita aún
           </span>
         </div>
@@ -117,26 +117,32 @@ const avgRemediation = computed(() => {
               <span
                 v-if="delta !== null"
                 class="px-2 py-0.5 rounded-full font-semibold tabular-nums"
-                :class="delta >= 0 ? 'bg-[#87EC1F] text-[#111111]' : 'bg-[#FE6233] text-white'"
+                :class="delta >= 0 ? 'bg-[#10B981] text-white' : 'bg-[#E11D48] text-white'"
               >
                 {{ delta >= 0 ? `+${delta.toFixed(1)}%` : `${delta.toFixed(1)}%` }} vs mes ant.
               </span>
             </div>
-            <div class="grid grid-cols-3 gap-2 items-end h-12">
+            <div class="grid grid-cols-3 gap-2.5 items-end h-14">
               <div
                 v-for="(pt, idx) in history"
                 :key="pt.period"
-                class="flex flex-col items-center gap-1"
+                class="flex flex-col items-center gap-1.5"
               >
-                <div class="w-full h-7 rounded-lg bg-[#EAE8E8] overflow-hidden flex items-end">
+                <div class="w-full h-8 rounded-lg bg-[#EAE8E8] dark:bg-[#24242B] overflow-hidden flex items-end">
                   <div
                     class="w-full rounded-t-lg transition-all"
-                    :class="idx === history.length - 1 ? 'bg-[#111111]' : 'bg-[#C8C5C5]'"
+                    :class="idx === history.length - 1
+                      ? (pt.percentage >= store.organization.scoringConfig.healthThresholds.healthy
+                        ? 'bg-[#10B981]'
+                        : pt.percentage >= store.organization.scoringConfig.healthThresholds.atRisk
+                          ? 'bg-[#F59E0B]'
+                          : 'bg-[#E11D48]')
+                      : 'bg-[#C8C5C5] dark:bg-[#3F3F4A]'"
                     :style="{ height: `${Math.max(18, Math.min(100, pt.percentage))}%` }"
                   />
                 </div>
-                <span class="text-[10px] text-[#555555] tabular-nums">
-                  {{ pt.label }} · <strong>{{ pt.percentage.toFixed(0) }}%</strong>
+                <span class="text-[10px] text-[#555555] dark:text-[#A1A1AA] tabular-nums whitespace-nowrap">
+                  {{ pt.label }} · <strong class="text-[#111111] dark:text-white">{{ pt.percentage.toFixed(0) }}%</strong>
                 </span>
               </div>
             </div>
@@ -158,19 +164,19 @@ const avgRemediation = computed(() => {
           <div class="flex flex-wrap items-center gap-2 pt-1">
             <button
               type="button"
-              class="flex-1 h-10 px-4 rounded-full bg-[#111111] hover:bg-[#87EC1F] hover:text-[#111111] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              class="flex-1 h-10 px-3.5 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               @click="pdf.downloadFullChecklistPdf(latest)"
             >
-              <UIcon name="i-lucide-list-checks" class="w-4 h-4" />
-              PDF Listado Puntos
+              <UIcon name="i-lucide-list-checks" class="w-4 h-4 shrink-0" />
+              <span>PDF Puntos</span>
             </button>
             <button
               type="button"
-              class="flex-1 h-10 px-4 rounded-full bg-[#F5F4F4] hover:bg-[#FFE11B] text-[#111111] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              class="flex-1 h-10 px-3.5 rounded-full bg-[#F5F4F4] hover:bg-[#FFE11B] hover:text-[#111111] text-[#111111] text-xs font-bold whitespace-nowrap flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               @click="pdf.downloadCommitmentsPdf(latest, items)"
             >
-              <UIcon name="i-lucide-file-check-2" class="w-4 h-4" />
-              PDF Compromisos
+              <UIcon name="i-lucide-file-check-2" class="w-4 h-4 shrink-0" />
+              <span>PDF Compromisos</span>
             </button>
             <NuxtLink
               :to="`/audits/${latest.id}`"

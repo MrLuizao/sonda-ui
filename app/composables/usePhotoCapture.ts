@@ -119,7 +119,7 @@ async function applyVerificationWatermark(
       // Lime verification dot
       const dotRadius = Math.max(4, Math.round(barHeight * 0.14))
       const padX = Math.max(14, Math.round(width * 0.02))
-      ctx.fillStyle = '#87EC1F'
+      ctx.fillStyle = '#FE6233'
       ctx.beginPath()
       ctx.arc(padX + dotRadius, height - barHeight / 2, dotRadius, 0, Math.PI * 2)
       ctx.fill()

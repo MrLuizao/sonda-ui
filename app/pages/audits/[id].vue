@@ -77,10 +77,10 @@ function getScoreBtnClass(current: ScoreValue | null | undefined, option: ScoreV
   if (current !== option) {
     return 'bg-[#F7F5F5] border-transparent text-[#555555] hover:bg-[#EAE8E8] hover:text-[#111111]'
   }
-  if (option === 5) return 'bg-[#87EC1F] border-[#87EC1F] text-[#111111]'
-  if (option === 4) return 'bg-[#111111] border-[#111111] text-white'
-  if (option === 3 || option === 2) return 'bg-[#FFE11B] border-[#FFE11B] text-[#111111]'
-  if (option === 1 || option === 0) return 'bg-[#FE6233] border-[#FE6233] text-white'
+  if (option === 5) return 'bg-[#10B981] border-[#10B981] text-white'
+  if (option === 4) return 'bg-[#FE6233] border-[#FE6233] text-white'
+  if (option === 3 || option === 2) return 'bg-[#F59E0B] border-[#F59E0B] text-[#111111]'
+  if (option === 1 || option === 0) return 'bg-[#E11D48] border-[#E11D48] text-white'
   return 'bg-[#555555] border-[#555555] text-white'
 }
 
@@ -137,11 +137,11 @@ const opportunitiesText = computed({
         <div class="flex items-center justify-between md:justify-end gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-[#F1F0F0]">
           <div class="nodus-lime-callout rounded-2xl px-4 py-2 text-right">
             <p class="text-[28px] font-normal text-[#111111] tabular-nums leading-none">
-              {{ audit.summary.finalPercentage.toFixed(1) }}<span class="text-sm text-[#4D5D3B] ml-0.5">%</span>
+              {{ audit.summary.finalPercentage.toFixed(1) }}<span class="text-sm text-[#FE6233] ml-0.5">%</span>
             </p>
-            <p class="text-[10px] font-medium text-[#364424] tabular-nums mt-1">
+            <p class="text-[10px] font-medium text-[#8C8C8C] tabular-nums mt-1">
               {{ audit.summary.finalPoints.toFixed(1) }} / {{ audit.summary.baseMaxApplicable.toFixed(1) }} pts
-              <span v-if="audit.summary.penaltiesTotal < 0" class="text-[#B91C1C] font-bold">
+              <span v-if="audit.summary.penaltiesTotal < 0" class="text-[#E11D48] font-bold">
                 ({{ audit.summary.penaltiesTotal }})
               </span>
             </p>
@@ -150,12 +150,18 @@ const opportunitiesText = computed({
           <div class="relative">
             <button
               type="button"
-              class="h-11 px-4 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer"
+              class="h-11 px-4 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
               @click="showExportMenu = !showExportMenu"
             >
               <UIcon name="i-lucide-file-down" class="w-4 h-4" />
               <span>PDF / Enviar</span>
             </button>
+
+            <div
+              v-if="showExportMenu"
+              class="fixed inset-0 z-30"
+              @click="showExportMenu = false"
+            />
 
             <div
               v-if="showExportMenu"
@@ -180,8 +186,8 @@ const opportunitiesText = computed({
                 class="w-full text-left px-3.5 py-2.5 rounded-2xl hover:bg-[#F7F5F5] text-xs text-[#111111] flex items-center gap-3 cursor-pointer"
                 @click="showExportMenu = false; pdf.downloadFullChecklistPdf(audit)"
               >
-                <span class="w-8 h-8 rounded-full bg-[#87EC1F] flex items-center justify-center shrink-0">
-                  <UIcon name="i-lucide-list-checks" class="w-4 h-4 text-[#111111]" />
+                <span class="w-8 h-8 rounded-full bg-[#FE6233] flex items-center justify-center shrink-0">
+                  <UIcon name="i-lucide-list-checks" class="w-4 h-4 text-white" />
                 </span>
                 <div>
                   <p class="font-medium">PDF Listado de Puntos</p>
@@ -247,7 +253,7 @@ const opportunitiesText = computed({
           <span>{{ area.code }}. {{ area.name }}</span>
           <span
             class="px-1.5 py-0.5 rounded-full text-[10px] tabular-nums"
-            :class="activeTab === area.areaId ? 'bg-[#87EC1F] text-[#111111] font-semibold' : 'bg-[#E5E3E3] text-[#555555]'"
+            :class="activeTab === area.areaId ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#E5E3E3] text-[#555555]'"
           >
             {{ area.answeredCount }}/{{ area.totalCount }}
           </span>
@@ -305,7 +311,7 @@ const opportunitiesText = computed({
           <button
             v-if="canEdit"
             type="button"
-            class="h-9 px-4 rounded-full bg-[#87EC1F] hover:bg-[#76D815] text-[#111111] text-xs font-semibold cursor-pointer"
+            class="h-9 px-4 rounded-full bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold flex items-center justify-center cursor-pointer"
             @click="markUnansweredAreaAsFive"
           >
             Marcar pendientes en 5
@@ -364,14 +370,14 @@ const opportunitiesText = computed({
             v-if="typeof audit.responses[item.id]?.score === 'number' && (audit.responses[item.id]?.score as number) < 5"
             class="bg-[#FAF8F7] border border-[#EFECEB] rounded-2xl p-4 space-y-3"
           >
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-[#111111] flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full bg-[#FE6233] text-white flex items-center justify-center">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs font-semibold text-[#111111] flex items-center gap-2 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-[#FE6233] text-white flex items-center justify-center shrink-0">
                   <UIcon name="i-lucide-camera" class="w-3 h-3" />
                 </span>
-                Área de oportunidad y evidencia del "Antes"
+                <span class="leading-snug">Área de oportunidad y evidencia</span>
               </span>
-              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#FFE11B] text-[#111111] font-medium">
+              <span class="text-[11px] px-3 py-1 rounded-full bg-[#FFE11B] text-[#111111] font-semibold whitespace-nowrap shrink-0">
                 Plan de Acción
               </span>
             </div>
@@ -513,7 +519,7 @@ const opportunitiesText = computed({
               <div class="h-2.5 rounded-full bg-[#F1F0F0] overflow-hidden">
                 <div
                   class="h-full rounded-full"
-                  :class="bd.percentage >= 90 ? 'bg-[#87EC1F]' : bd.percentage >= 75 ? 'bg-[#FFE11B]' : 'bg-[#FE6233]'"
+                  :class="bd.percentage >= 90 ? 'bg-[#10B981]' : bd.percentage >= 75 ? 'bg-[#F59E0B]' : 'bg-[#E11D48]'"
                   :style="{ width: `${Math.min(100, bd.percentage)}%` }"
                 />
               </div>
@@ -531,7 +537,7 @@ const opportunitiesText = computed({
 
           <div
             v-if="audit.managerSignature"
-            class="border border-[#87EC1F] bg-[#F7FDE9] rounded-2xl p-4 space-y-2"
+            class="border border-[#10B981]/50 bg-[#ECFDF5] rounded-2xl p-4 space-y-2"
           >
             <img
               :src="audit.managerSignature.dataUrl"
@@ -553,7 +559,7 @@ const opportunitiesText = computed({
 
           <button
             type="button"
-            class="w-full h-11 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            class="w-full h-11 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
             @click="showSignatureModal = true"
           >
             <UIcon name="i-lucide-file-signature" class="w-4 h-4" />
