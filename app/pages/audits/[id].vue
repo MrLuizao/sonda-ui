@@ -12,10 +12,46 @@ const auditId = computed(() => String(route.params.id))
 const audit = computed(() => store.getAuditById(auditId.value))
 const actionItems = computed(() => store.getActionItemsByAudit(auditId.value))
 
-const activeTab = ref<string>('area-1')
+const activeTab = ref<string>(audit.value?.templateSnapshot.areas[0]?.id ?? 'summary')
 const showSignatureModal = ref(false)
 const showExportMenu = ref(false)
 const onlyIssuesFilter = ref(false)
+
+watch(
+  () => audit.value?.id,
+  () => {
+    const firstAreaId = audit.value?.templateSnapshot.areas[0]?.id
+    if (!firstAreaId) return
+    const validIds = new Set([
+      ...audit.value!.templateSnapshot.areas.map(a => a.id),
+      'penalties',
+      'summary'
+    ])
+    if (!validIds.has(activeTab.value)) {
+      activeTab.value = firstAreaId
+    }
+  },
+  { immediate: true }
+)
+
+const mobileSectionItems = computed(() => {
+  if (!audit.value) return []
+  const areas = audit.value.summary.areaBreakdown.map(area => ({
+    label: `${area.code}. ${area.name} (${area.answeredCount}/${area.totalCount})`,
+    value: area.areaId
+  }))
+  return [
+    ...areas,
+    {
+      label: `Penalizaciones críticas (${audit.value.appliedPenalties.length})`,
+      value: 'penalties'
+    },
+    {
+      label: 'Cierre y Firma del Gerente',
+      value: 'summary'
+    }
+  ]
+})
 
 const canEdit = computed(() =>
   canAuditAndReview(store.currentUser.role)
@@ -238,8 +274,58 @@ const opportunitiesText = computed({
         </div>
       </div>
 
-      <!-- Nodus Pill Area Navigation -->
-      <div class="nodus-pill-bar flex items-center gap-1 overflow-x-auto">
+      <!-- Mobile Section Selector (Nuxt UI Select + Quick Jump Buttons) -->
+      <div class="md:hidden space-y-2.5">
+        <div class="space-y-1">
+          <label class="block text-[11px] font-medium text-[#8C8C8C] px-1">
+            Sección de auditoría
+          </label>
+          <USelect
+            v-model="activeTab"
+            :items="mobileSectionItems"
+            value-key="value"
+            size="lg"
+            icon="i-lucide-layers"
+            class="w-full"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            class="h-10 px-3 rounded-2xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            :class="activeTab === 'penalties'
+              ? 'bg-[#FE6233] border-[#FE6233] text-white'
+              : 'bg-[#F7F5F5] border-[#E8E6E6] text-[#FE6233]'"
+            @click="activeTab = 'penalties'"
+          >
+            <UIcon name="i-lucide-alert-octagon" class="w-3.5 h-3.5 shrink-0" />
+            <span>Penalizaciones</span>
+            <span
+              v-if="audit.appliedPenalties.length > 0"
+              class="px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums"
+              :class="activeTab === 'penalties' ? 'bg-white text-[#FE6233]' : 'bg-[#FE6233] text-white'"
+            >
+              {{ audit.appliedPenalties.length }}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            class="h-10 px-3 rounded-2xl border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            :class="activeTab === 'summary'
+              ? 'bg-[#111111] border-[#111111] text-white'
+              : 'bg-[#F7F5F5] border-[#E8E6E6] text-[#111111]'"
+            @click="activeTab = 'summary'"
+          >
+            <UIcon name="i-lucide-file-signature" class="w-3.5 h-3.5 shrink-0" />
+            <span>Cierre y Firma</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Nodus Pill Area Navigation -->
+      <div class="hidden md:flex nodus-pill-bar items-center gap-1 overflow-x-auto">
         <button
           v-for="area in audit.summary.areaBreakdown"
           :key="area.areaId"
