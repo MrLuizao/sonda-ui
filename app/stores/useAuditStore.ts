@@ -820,7 +820,26 @@ export const useAuditStore = defineStore('audit', {
     updateUser(userId: string, patch: Partial<Omit<AppUser, 'id' | 'orgId'>>) {
       const target = this.users.find(u => u.id === userId)
       if (!target) return
-      Object.assign(target, patch)
+      const safePatch = { ...patch }
+      // Prevent self-demotion / self-lockout from admin panel
+      if (userId === this.currentUserId && safePatch.role && safePatch.role !== target.role) {
+        delete safePatch.role
+      }
+      // Prevent removing the last remaining admin in the organization
+      if (
+        safePatch.role
+        && (target.role === 'super_admin' || target.role === 'org_admin')
+        && safePatch.role !== 'super_admin'
+        && safePatch.role !== 'org_admin'
+      ) {
+        const remainingAdmins = this.users.filter(
+          u => u.id !== userId && (u.role === 'super_admin' || u.role === 'org_admin')
+        )
+        if (remainingAdmins.length === 0) {
+          delete safePatch.role
+        }
+      }
+      Object.assign(target, safePatch)
       this.persistToStorage()
       if (import.meta.client) {
         void useFirebaseSync().saveUserToCloud(this.organization.id, target).catch(() => {})

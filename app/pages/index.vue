@@ -1,7 +1,16 @@
 <script setup lang="ts">
+import type { Branch } from '~~/shared/types/audit'
+
 const store = useAuditStore()
 const router = useRouter()
 const { isLoading } = useViewReady()
+const detailBranch = ref<Branch | null>(null)
+const showBranchDetail = ref(false)
+
+function openBranchDetail(branch: Branch) {
+  detailBranch.value = branch
+  showBranchDetail.value = true
+}
 
 const periodFilter = ref('2026-12')
 const periodPopoverOpen = ref(false)
@@ -257,49 +266,25 @@ function startBranchAudit(branchId: string) {
       <div class="flex flex-col sm:items-end gap-2 w-full md:w-auto">
         <div class="flex items-center gap-2 w-full md:w-auto">
           <UPopover v-model:open="periodPopoverOpen" :content="{ align: 'end', sideOffset: 8 }">
-            <UButton
-              color="neutral"
-              variant="outline"
-              size="lg"
-              icon="i-lucide-calendar"
-              trailing-icon="i-lucide-chevron-down"
-              :label="formattedPeriodLabel"
-              class="w-full md:w-auto justify-between rounded-full px-4 h-11 font-medium cursor-pointer"
-            />
+            <UButton color="neutral" variant="outline" size="lg" icon="i-lucide-calendar"
+              trailing-icon="i-lucide-chevron-down" :label="formattedPeriodLabel"
+              class="w-full md:w-auto justify-between rounded-full px-4 h-11 font-medium cursor-pointer" />
 
             <template #content>
               <div class="p-3.5 w-68 space-y-3">
                 <div class="flex items-center justify-between">
-                  <UButton
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    icon="i-lucide-chevron-left"
-                    aria-label="Año anterior"
-                    @click="pickerYear -= 1"
-                  />
+                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-chevron-left"
+                    aria-label="Año anterior" @click="pickerYear -= 1" />
                   <span class="text-sm font-semibold tabular-nums">{{ pickerYear }}</span>
-                  <UButton
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    icon="i-lucide-chevron-right"
-                    aria-label="Año siguiente"
-                    @click="pickerYear += 1"
-                  />
+                  <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-chevron-right"
+                    aria-label="Año siguiente" @click="pickerYear += 1" />
                 </div>
 
                 <div class="grid grid-cols-3 gap-1.5">
-                  <UButton
-                    v-for="(m, idx) in MONTH_LABELS"
-                    :key="m.short"
+                  <UButton v-for="(m, idx) in MONTH_LABELS" :key="m.short"
                     :color="isSelectedMonth(idx) ? 'primary' : 'neutral'"
-                    :variant="isSelectedMonth(idx) ? 'solid' : 'ghost'"
-                    size="sm"
-                    :label="m.short"
-                    class="justify-center rounded-xl font-medium cursor-pointer"
-                    @click="selectPeriodMonth(idx)"
-                  />
+                    :variant="isSelectedMonth(idx) ? 'solid' : 'ghost'" size="sm" :label="m.short"
+                    class="justify-center rounded-xl font-medium cursor-pointer" @click="selectPeriodMonth(idx)" />
                 </div>
               </div>
             </template>
@@ -328,7 +313,8 @@ function startBranchAudit(branchId: string) {
             <!-- Flat Semantic KPI Readout -->
             <div class="rounded-2xl px-4 py-2 text-right transition-colors" :class="globalCalloutClass">
               <p class="text-[26px] font-normal text-[#111111] leading-none tabular-nums">
-                {{ globalAvg.toFixed(1) }}<span class="text-sm font-semibold ml-0.5" :style="{ color: globalScoreColor }">%</span>
+                {{ globalAvg.toFixed(1) }}<span class="text-sm font-semibold ml-0.5"
+                  :style="{ color: globalScoreColor }">%</span>
               </p>
               <p class="text-[10px] font-medium text-[#8C8C8C] mt-1 tabular-nums">
                 {{ periodAudits.length }} de {{ store.visibleBranches.length }} evaluadas
@@ -370,7 +356,8 @@ function startBranchAudit(branchId: string) {
                 class="transition-all duration-200" />
               <!-- Alert Pin if area average < 90% -->
               <g v-if="pt.avg < 90" :transform="`translate(${pt.x}, ${pt.y - 16})`">
-                <circle r="9" :fill="pt.avg < store.organization.scoringConfig.healthThresholds.healthy ? '#E11D48' : '#F59E0B'" />
+                <circle r="9"
+                  :fill="pt.avg < store.organization.scoringConfig.healthThresholds.healthy ? '#E11D48' : '#F59E0B'" />
                 <text text-anchor="middle" y="3.5" font-size="10" font-weight="700"
                   :fill="pt.avg < store.organization.scoringConfig.healthThresholds.healthy ? '#FFFFFF' : '#111111'">
                   !
@@ -387,7 +374,8 @@ function startBranchAudit(branchId: string) {
 
             <!-- Active Point Dot -->
             <circle v-if="areaChartPoints[selectedAreaIdx]" :cx="areaChartPoints[selectedAreaIdx]!.x"
-              :cy="areaChartPoints[selectedAreaIdx]!.y" r="5" fill="#FFFFFF" :stroke="scoreColor(areaChartPoints[selectedAreaIdx]!.avg)" stroke-width="2.5" />
+              :cy="areaChartPoints[selectedAreaIdx]!.y" r="5" fill="#FFFFFF"
+              :stroke="scoreColor(areaChartPoints[selectedAreaIdx]!.avg)" stroke-width="2.5" />
           </svg>
         </div>
 
@@ -426,10 +414,12 @@ function startBranchAudit(branchId: string) {
         <!-- Side-by-side Nodus Comparison: Aprobados (Stripes) vs Pendientes (Count Card) -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1.5">
-            <div class="h-16 rounded-2xl nodus-stripes-yellow border border-[#F5E06A] relative overflow-hidden flex items-end p-2.5">
+            <div
+              class="h-16 rounded-2xl nodus-stripes-yellow border border-[#F5E06A] relative overflow-hidden flex items-end p-2.5">
               <div class="absolute inset-y-0 right-0 bg-white/55 dark:bg-[#171616]/65"
                 :style="{ width: `${Math.max(0, 100 - remediationStats.pct)}%` }" />
-              <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#171616]/90 text-[11px] font-bold text-[#111111] tabular-nums">
+              <span
+                class="relative z-10 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#171616]/90 text-[11px] font-bold text-[#111111] tabular-nums">
                 {{ remediationStats.approved }} listos
               </span>
             </div>
@@ -475,8 +465,10 @@ function startBranchAudit(branchId: string) {
         <!-- Side-by-side Nodus Comparison: Alta (Stripes) vs Media (Count Card) -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1.5">
-            <div class="h-16 rounded-2xl nodus-stripes-coral border border-[#FEC2B0] relative overflow-hidden flex items-end p-2.5">
-              <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#171616]/90 text-[11px] font-bold text-[#111111] tabular-nums">
+            <div
+              class="h-16 rounded-2xl nodus-stripes-coral border border-[#FEC2B0] relative overflow-hidden flex items-end p-2.5">
+              <span
+                class="relative z-10 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#171616]/90 text-[11px] font-bold text-[#111111] tabular-nums">
                 {{ alertsStats.openHigh }} alta
               </span>
             </div>
@@ -560,43 +552,40 @@ function startBranchAudit(branchId: string) {
       </div>
     </section>
 
-    <!-- Lower Table Region (Nodus Centered Pill Tabs + Toolbar + Minimalist Table) -->
-    <section class="space-y-4">
-      <!-- Centered Pill Tabs -->
-      <div class="flex justify-center">
-        <div class="nodus-pill-bar inline-flex items-center gap-1">
+    <!-- Lower Table Region (Compact Mobile-First Header + Segmented Filter + Search) -->
+    <section class="space-y-3.5">
+      <!-- Compact Section Header with Inline Count + Reports Link -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 class="text-base sm:text-lg font-medium text-[#111111] truncate">Sucursales</h2>
+          <span
+            class="px-2.5 py-0.5 rounded-full bg-[#F1F0F0] text-xs font-semibold text-[#555555] tabular-nums shrink-0">
+            {{ branchRows.length }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Segmented Ownership Filter + Search Input -->
+      <div class="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+        <div class="nodus-pill-bar grid grid-cols-3 lg:inline-flex items-center gap-1 shrink-0">
           <button v-for="opt in [
-            { v: 'ALL', l: 'Todas las sucursales' },
+            { v: 'ALL', l: 'Todas' },
             { v: 'FRANQUICIA', l: 'Franquicias' },
-            { v: 'PROPIA', l: 'Sucursales Propias' }
+            { v: 'PROPIA', l: 'Propias' }
           ]" :key="opt.v" type="button"
-            class="px-4 py-2 rounded-full text-xs font-medium transition-all cursor-pointer" :class="ownershipFilter === opt.v
-              ? 'bg-white text-[#111111] shadow-[0_1px_4px_rgba(0,0,0,0.06)]'
+            class="h-9 px-3 sm:px-4 rounded-full text-xs font-medium text-center transition-all cursor-pointer whitespace-nowrap"
+            :class="ownershipFilter === opt.v
+              ? 'bg-white text-[#111111] font-semibold'
               : 'text-[#666666] hover:text-[#111111]'" @click="ownershipFilter = opt.v as any">
             {{ opt.l }}
           </button>
         </div>
-      </div>
-
-      <!-- Pill Toolbar -->
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-        <span
-          class="h-10 px-4 rounded-full bg-white border border-[#E8E6E6] text-xs font-medium text-[#111111] inline-flex items-center justify-center shrink-0 tabular-nums">
-          {{ branchRows.length }} <span class="text-[#8C8C8C] ml-1">Sucursales</span>
-        </span>
 
         <div class="relative flex-1">
           <UIcon name="i-lucide-search" class="w-4 h-4 text-[#8C8C8C] absolute left-4 top-1/2 -translate-y-1/2" />
-          <input v-model="searchQuery" type="search"
-            placeholder="Buscar por sucursal, ciudad, franquiciatario o evaluador..."
-            class="w-full h-10 pl-10 pr-4 rounded-full bg-white border border-[#E8E6E6] text-xs text-[#111111] placeholder:text-[#9E9E9E] focus:outline-none focus:border-[#111111]">
+          <input v-model="searchQuery" type="search" placeholder="Buscar sucursal, ciudad o supervisor..."
+            class="w-full h-11 pl-10 pr-4 rounded-full bg-white border border-[#E8E6E6] text-xs text-[#111111] placeholder:text-[#9E9E9E] focus:outline-none focus:border-[#111111]">
         </div>
-
-        <NuxtLink to="/franchise"
-          class="h-10 px-4 rounded-full bg-white border border-[#E8E6E6] hover:border-[#111111] text-xs font-medium text-[#111111] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0">
-          <UIcon name="i-lucide-file-down" class="w-3.5 h-3.5 text-[#8C8C8C]" />
-          <span>Reportes Franquicia</span>
-        </NuxtLink>
       </div>
 
       <!-- Minimalist Nodus Table (Desktop) + Clean Stacked Cards (Mobile) -->
@@ -604,7 +593,8 @@ function startBranchAudit(branchId: string) {
         <!-- Mobile Cards View -->
         <div class="md:hidden divide-y divide-[#F3F1F1]">
           <div v-for="{ branch, audit } in branchesPagination.paginatedItems.value" :key="`mob-${branch.id}`"
-            class="p-4 space-y-3">
+            class="p-4 space-y-3 hover:bg-[#FAF9F9] transition-colors cursor-pointer"
+            @click="openBranchDetail(branch)">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0">
                 <p class="font-medium text-sm text-[#111111] truncate">{{ branch.name }}</p>
@@ -631,13 +621,14 @@ function startBranchAudit(branchId: string) {
               <span v-else class="text-xs text-[#8C8C8C]">Pendiente de visita</span>
 
               <NuxtLink v-if="audit" :to="`/audits/${audit.id}`"
-                class="inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#F5F4F4] text-xs font-medium text-[#111111] cursor-pointer shrink-0">
-                <span>Abrir</span>
+                class="inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#F5F4F4] text-xs font-medium text-[#111111] cursor-pointer shrink-0"
+                @click.stop>
+                <span>Abrir evaluación</span>
                 <UIcon name="i-lucide-arrow-up-right" class="w-3.5 h-3.5" />
               </NuxtLink>
               <button v-else type="button"
                 class="inline-flex items-center h-8 px-3.5 rounded-full bg-[#111111] text-xs font-medium text-white cursor-pointer shrink-0"
-                @click="startBranchAudit(branch.id)">
+                @click.stop="startBranchAudit(branch.id)">
                 Evaluar
               </button>
             </div>
@@ -660,7 +651,8 @@ function startBranchAudit(branchId: string) {
             </thead>
             <tbody class="divide-y divide-[#F3F1F1] text-[13px]">
               <tr v-for="{ branch, audit } in branchesPagination.paginatedItems.value" :key="branch.id"
-                class="hover:bg-[#FAF9F9] transition-colors">
+                class="hover:bg-[#FAF9F9] transition-colors cursor-pointer"
+                @click="openBranchDetail(branch)">
                 <td class="py-3.5 px-5">
                   <CommonHealthBadge v-if="audit" :health="audit.summary.healthStatus" size="sm" />
                   <span v-else class="inline-flex items-center gap-2 text-xs text-[#8C8C8C]">
@@ -694,7 +686,7 @@ function startBranchAudit(branchId: string) {
                   </span>
                   <span v-else class="text-xs text-[#9E9E9E]">—</span>
                 </td>
-                <td class="py-3.5 px-5 text-right">
+                <td class="py-3.5 px-5 text-right" @click.stop>
                   <NuxtLink v-if="audit" :to="`/audits/${audit.id}`"
                     class="inline-flex items-center gap-1 h-8 px-3.5 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-xs font-medium text-[#111111] transition-colors cursor-pointer">
                     <span>Abrir</span>
@@ -716,5 +708,11 @@ function startBranchAudit(branchId: string) {
           :range-end="branchesPagination.rangeEnd.value" />
       </div>
     </section>
+
+    <CommonBranchDetailDrawer
+      v-model:open="showBranchDetail"
+      :branch="detailBranch"
+      @evaluate="startBranchAudit"
+    />
   </div>
 </template>

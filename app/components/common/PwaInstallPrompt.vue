@@ -78,6 +78,8 @@ const {
     v-model:open="showIosGuide"
     title="Instalar Sonda en iPhone / iPad"
     description="Sigue estos 2 pasos desde Safari para usarla como app nativa."
+    :dismissible="false"
+    :close="false"
     :ui="{ content: 'sm:max-w-sm rounded-3xl', footer: 'justify-end' }"
   >
     <template #body>

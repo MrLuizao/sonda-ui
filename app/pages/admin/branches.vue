@@ -8,6 +8,13 @@ const showCreateModal = ref(false)
 const editingBranchId = ref<string | null>(null)
 const branchToDelete = ref<Branch | null>(null)
 const showDeleteModal = ref(false)
+const detailBranch = ref<Branch | null>(null)
+const showDetailDrawer = ref(false)
+
+function openBranchDetail(branch: Branch) {
+  detailBranch.value = branch
+  showDetailDrawer.value = true
+}
 
 const auditors = computed(() => store.users.filter(u => u.role === 'auditor'))
 
@@ -196,6 +203,14 @@ function countBranchAudits(branchId: string): number {
             <button
               type="button"
               class="h-8 px-3 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              @click="openBranchDetail(b)"
+            >
+              <UIcon name="i-lucide-eye" class="w-3.5 h-3.5" />
+              <span>Ver</span>
+            </button>
+            <button
+              type="button"
+              class="h-8 px-3 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               @click="openEditModal(b)"
             >
               <UIcon name="i-lucide-pencil" class="w-3.5 h-3.5" />
@@ -228,7 +243,12 @@ function countBranchAudits(branchId: string): number {
             </tr>
           </thead>
           <tbody class="divide-y divide-[#F3F1F1] text-[13px]">
-            <tr v-for="b in pagination.paginatedItems.value" :key="b.id" class="hover:bg-[#FAF9F9]">
+            <tr
+              v-for="b in pagination.paginatedItems.value"
+              :key="b.id"
+              class="hover:bg-[#FAF9F9] cursor-pointer"
+              @click="openBranchDetail(b)"
+            >
               <td class="py-3.5 px-5 font-medium text-[#111111] whitespace-nowrap">
                 {{ b.name }}
                 <span class="font-mono text-[11px] text-[#8C8C8C] ml-1.5">{{ b.code }}</span>
@@ -247,8 +267,17 @@ function countBranchAudits(branchId: string): number {
                 <p class="text-[#8C8C8C]">{{ b.managerName }}</p>
               </td>
               <td class="py-3.5 px-4 text-xs text-[#555555]">{{ b.assignedAuditorName }}</td>
-              <td class="py-3.5 px-5 text-right">
+              <td class="py-3.5 px-5 text-right" @click.stop>
                 <div class="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-full hover:bg-[#F1F0F0] text-[#555555] hover:text-[#111111] inline-flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Ver detalles de sucursal"
+                    title="Ver detalles"
+                    @click="openBranchDetail(b)"
+                  >
+                    <UIcon name="i-lucide-eye" class="w-4 h-4" />
+                  </button>
                   <button
                     type="button"
                     class="w-8 h-8 rounded-full hover:bg-[#F1F0F0] text-[#555555] hover:text-[#111111] inline-flex items-center justify-center transition-colors cursor-pointer"
@@ -288,6 +317,8 @@ function countBranchAudits(branchId: string): number {
       v-model:open="showCreateModal"
       :title="editingBranchId ? 'Editar Sucursal' : 'Nueva Sucursal'"
       :description="editingBranchId ? 'Actualiza los datos operativos de esta unidad.' : 'Registra una nueva unidad operativa en tu workspace.'"
+      :dismissible="false"
+      :close="false"
     >
       <template #body>
         <form id="create-branch-form" class="space-y-4" @submit.prevent="handleSaveBranch">
@@ -351,6 +382,13 @@ function countBranchAudits(branchId: string): number {
         : ''"
       confirm-label="Eliminar sucursal"
       @confirm="confirmDeleteBranch"
+    />
+
+    <CommonBranchDetailDrawer
+      v-model:open="showDetailDrawer"
+      :branch="detailBranch"
+      :show-edit="true"
+      @edit="openEditModal"
     />
   </div>
 </template>

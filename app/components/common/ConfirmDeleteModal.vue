@@ -24,6 +24,8 @@ function handleConfirm() {
     v-model:open="open"
     :title="title"
     :description="description"
+    :dismissible="false"
+    :close="false"
     :ui="{ content: 'sm:max-w-md rounded-3xl', footer: 'justify-end gap-2' }"
   >
     <template #footer>

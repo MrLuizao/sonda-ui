@@ -76,22 +76,11 @@ function confirmSignature() {
   <div
     v-if="open"
     class="fixed inset-0 z-50 bg-[#111111]/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-    @click.self="emit('update:open', false)"
   >
     <div class="bg-white w-full sm:max-w-xl rounded-t-3xl sm:rounded-3xl border border-[#ECEAEA] overflow-hidden">
-      <div class="px-6 py-5 border-b border-[#F1F0F0] flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-medium text-[#111111]">Firma de Conformidad del Gerente</h3>
-          <p class="text-xs text-[#8C8C8C] mt-0.5">Formaliza los resultados y compromisos del periodo.</p>
-        </div>
-        <button
-          type="button"
-          class="w-9 h-9 rounded-full bg-[#F5F4F4] hover:bg-[#EAE8E8] flex items-center justify-center cursor-pointer"
-          aria-label="Cerrar"
-          @click="emit('update:open', false)"
-        >
-          <UIcon name="i-lucide-x" class="w-4 h-4 text-[#111111]" />
-        </button>
+      <div class="px-6 py-5 border-b border-[#F1F0F0]">
+        <h3 class="text-lg font-medium text-[#111111]">Firma de Conformidad del Gerente</h3>
+        <p class="text-xs text-[#8C8C8C] mt-0.5">Formaliza los resultados y compromisos del periodo.</p>
       </div>
 
       <div class="p-6 space-y-4">

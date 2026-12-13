@@ -65,6 +65,14 @@ function handleDeleteCurrentAudit() {
   router.push('/audits')
 }
 
+function goBack() {
+  if (import.meta.client && window.history.state?.back && window.history.state.back !== '/login') {
+    router.back()
+  } else {
+    router.push('/audits')
+  }
+}
+
 watch(
   () => audit.value?.id,
   () => {
@@ -197,10 +205,14 @@ const opportunitiesText = computed({
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="min-w-0">
           <div class="flex items-center gap-2 text-xs text-[#8C8C8C] mb-1.5">
-            <NuxtLink to="/audits" class="hover:text-[#111111] flex items-center gap-1 font-medium cursor-pointer">
+            <button
+              type="button"
+              class="hover:text-[#111111] flex items-center gap-1 font-medium cursor-pointer"
+              @click="goBack"
+            >
               <UIcon name="i-lucide-arrow-left" class="w-3.5 h-3.5" />
-              Auditorías
-            </NuxtLink>
+              <span>Volver</span>
+            </button>
             <span>/</span>
             <span class="font-mono">{{ audit.folio }}</span>
             <span>·</span>
@@ -761,6 +773,8 @@ const opportunitiesText = computed({
       v-model:open="showEditMetaModal"
       title="Editar datos de la auditoría"
       :description="`${audit.folio} · ${audit.branchSnapshot.name}`"
+      :dismissible="false"
+      :close="false"
     >
       <template #body>
         <form id="edit-audit-meta-form" class="space-y-4" @submit.prevent="handleSaveMeta">

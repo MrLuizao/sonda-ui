@@ -249,6 +249,8 @@ function handleCreateAudit() {
       v-model:open="showNewModal"
       title="Iniciar Nueva Auditoría"
       :description="`${store.activeTemplate.name} (v${store.activeTemplate.version})`"
+      :dismissible="false"
+      :close="false"
     >
       <template #body>
         <form id="create-audit-form" class="space-y-4" @submit.prevent="handleCreateAudit">

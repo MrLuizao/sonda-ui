@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sonda by Fundere — Propuesta para Mutcha Pizza</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --coral: #FE6233;
+      --coral-soft: rgba(254, 98, 51, 0.14);
+      --emerald: #10B981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --crimson: #E11D48;
+      --bg: #0F0E0E;
+      --surface: #171616;
+      --surface-2: #1F1D1D;
+      --border: #2B2828;
+      --ink: #F7F5F4;
+      --muted: #9C9693;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      background: var(--coral);
+      transition: width 0.3s ease;
+      z-index: 1000;
+    }
+
+    .slide-deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    @media (min-width: 900px) {
+      .slide-deck {
+        max-width: calc(100vh * 16 / 9);
+        max-height: calc(100vw * 9 / 16);
+        margin: auto;
+        position: absolute;
+        inset: 0;
+      }
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 46px 56px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(8px);
+      transition: opacity 0.32s ease, transform 0.32s ease;
+      background:
+        radial-gradient(55% 40% at 50% 0%, rgba(254, 98, 51, 0.10) 0%, rgba(15, 14, 14, 0) 70%),
+        var(--bg);
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-name {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: 4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .pill.coral {
+      background: var(--coral-soft);
+      border-color: rgba(254, 98, 51, 0.35);
+      color: #FF8A65;
+    }
+
+    .pill.emerald {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #34D399;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 22px;
+      padding: 18px 0;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--coral);
+    }
+
+    h1 {
+      font-size: clamp(32px, 4.4vw, 56px);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+    }
+
+    h2 {
+      font-size: clamp(24px, 3vw, 38px);
+      font-weight: 500;
+      line-height: 1.14;
+      letter-spacing: -0.025em;
+    }
+
+    .lead {
+      font-size: clamp(14px, 1.35vw, 18px);
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 720px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+    @media (max-width: 820px) {
+      .slide { padding: 24px 20px 84px; }
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card.highlight {
+      border-color: rgba(254, 98, 51, 0.55);
+      background: linear-gradient(180deg, rgba(254, 98, 51, 0.09) 0%, var(--surface) 45%);
+    }
+
+    .card h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .kpi-num {
+      font-size: clamp(28px, 3.2vw, 42px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .step-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--coral-soft);
+      color: var(--coral);
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .check-list li {
+      font-size: 13px;
+      color: #DDD9D7;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.4;
+    }
+
+    .check-list .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      background: var(--emerald-soft);
+      color: #34D399;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .check-list .dot.coral {
+      background: var(--coral-soft);
+      color: #FF8A65;
+    }
+
+    .branch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      font-size: 12px;
+    }
+
+    .score-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: #34D399;
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .price-box {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 8px 0 4px;
+    }
+
+    .price-amount {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      border-bottom: 1px dashed rgba(254, 98, 51, 0.5);
+      padding-bottom: 2px;
+      outline: none;
+    }
+
+    .price-amount:focus {
+      background: rgba(254, 98, 51, 0.15);
+      border-radius: 6px;
+      padding: 2px 6px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 999px;
+      background: var(--coral);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1.5px solid rgba(255, 168, 138, 0.45);
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .cta-btn:hover { background: #E55025; }
+
+    /* Navigation Controls */
+    .nav-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(23, 22, 22, 0.92);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+    }
+
+    .nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--coral);
+      background: var(--coral-soft);
+    }
+
+    .slide-counter {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .print-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .print-btn:hover { color: var(--ink); border-color: var(--ink); }
+
+    /* Clean PDF Export via Print */
+    @media print {
+      body { overflow: visible; background: var(--bg); }
+      .nav-bar, .progress-bar { display: none !important; }
+      .slide-deck { position: static; width: auto; height: auto; max-width: none; max-height: none; overflow: visible; }
+      .slide {
+        position: relative;
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        page-break-after: always;
+        height: 100vh;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+
+  <main class="slide-deck" id="deck">
+    <!-- SLIDE 1: PORTADA -->
+    <section class="slide active">
+      <div class="slide-top">
+        <div class="brand-lockup">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="10.5" height="10.5" rx="4.5" fill="#FE6233"/>
+            <rect x="17.5" y="4" width="10.5" height="10.5" rx="4.5" fill="#FE6233"/>
+            <rect x="4" y="17.5" width="10.5" height="10.5" rx="4.5" fill="#FE6233"/>
+            <rect x="17.5" y="17.5" width="10.5" height="10.5" rx="4.5" fill="#FE6233"/>
+            <circle cx="16" cy="16" r="3.4" fill="#0F0E0E"/>
+          </svg>
+          <span class="brand-name">Sonda<span class="brand-sub">by Fundere</span></span>
+        </div>
+        <span class="pill coral">Propuesta Comercial · Mutcha Pizza</span>
+      </div>
+
+      <div class="slide-body">
+        <span class="eyebrow">Auditorías Operativas Multi-Sucursal</span>
+        <h1>Deja atrás el Excel.<br>Controla tus <span style="color: var(--coral);">32 sucursales</span> en tiempo real.</h1>
+        <p class="lead">
+          Plataforma móvil instalable (PWA) para ejecutar evaluaciones en piso, capturar fotos certificadas del Antes y Después, recabar firma táctil del gerente y emitir PDFs al instante para dirección y franquiciatarios.
+        </p>
+        <div class="grid-4" style="margin-top: 8px;">
+          <div class="card">
+            <span class="kpi-num">32</span>
+            <span class="kpi-label">Sucursales propias y franquicias</span>
+          </div>
+          <div class="card">
+            <span class="kpi-num">75</span>
+            <span class="kpi-label">Criterios ponderados (137 pts)</span>
+          </div>
+          <div class="card">
+            <span class="kpi-num" style="color: var(--emerald);">100%</span>
+            <span class="kpi-label">Sincronizado en la nube + Offline</span>
+          </div>
+          <div class="card">
+            <span class="kpi-num" style="color: var(--coral);">1 clic</span>
+            <span class="kpi-label">PDFs de compromisos y puntos</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
+        <span>Preparado por <strong style="color:var(--ink);">Fundere</strong></span>
+        <span class="mono">sonda-38ccf.web.app</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: EL DOLOR ACTUAL -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="brand-name">Sonda<span class="brand-sub">· Diagnóstico</span></span>
+        <span class="pill">El problema actual</span>
+      </div>
+
+      <div class="slide-body">
+        <span class="eyebrow">Por qué el Excel se queda corto</span>
+        <h2>Auditar 32 tiendas todos los días en hojas de cálculo cuesta tiempo y control</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h3>1. Evidencias dispersas en WhatsApp</h3>
+            <p>Las fotos del Antes y el Después viven en chats sueltos; es difícil comprobar si un hallazgo realmente se corrigió en la fecha compromiso.</p>
+          </div>
+          <div class="card">
+            <h3>2. Consolidación manual y errores</h3>
+            <p>Copiar fórmulas entre 32 pestañas de Excel consume horas administrativas cada mes y expone el ranking global a errores de captura.</p>
+          </div>
+          <div class="card">
+            <h3>3. Sin cierre formal en piso</h3>
+            <p>Sin firma táctil inmediata del gerente ni PDF generado en el momento, los acuerdos se enfrían antes de llegar al franquiciatario.</p>
+          </div>
+          <div class="card">
+            <h3>4. Ceguera ante reincidencias</h3>
+            <p>Es casi imposible ver rápido qué falla se repite en 4 o 5 tiendas a la vez o qué supervisor lleva retraso en su ruta mensual.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted);">Sonda transforma tu evaluación actual en un sistema operativo auditable y móvil.</div>
+    </section>
+
+    <!-- SLIDE 3: LA SOLUCIÓN EN 4 PASOS -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="brand-name">Sonda<span class="brand-sub">· Flujo Operativo</span></span>
+        <span class="pill emerald">Solución integral</span>
+      </div>
+
+      <div class="slide-body">
+        <span class="eyebrow">Cómo funciona en el día a día</span>
+        <h2>De la visita en piso al reporte ejecutivo en 4 pasos</h2>
+        <div class="grid-4">
+          <div class="card">
+            <span class="step-badge">1</span>
+            <h3>Evalúa en piso</h3>
+            <p>El supervisor califica 0–5 o N/A por área desde su celular. El puntaje (137 pts) y penalizaciones se calculan solos.</p>
+          </div>
+          <div class="card">
+            <span class="step-badge">2</span>
+            <h3>Foto y Firma táctil</h3>
+            <p>Cada punto menor a 5 genera un compromiso automático con foto del <strong>Antes</strong> y firma digital del gerente en pantalla.</p>
+          </div>
+          <div class="card">
+            <span class="step-badge">3</span>
+            <h3>Subsanación real</h3>
+            <p>El gerente sube la foto del <strong>Después</strong> desde su bandeja; el supervisor aprueba o rechaza con trazabilidad completa.</p>
+          </div>
+          <div class="card">
+            <span class="step-badge">4</span>
+            <h3>PDFs y Tablero</h3>
+            <p>En 1 clic descarga PDF de Compromisos, PDF Listado de Puntos para franquiciatarios o envía áreas de oportunidad por WhatsApp.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted);">Cero captura doble: todo lo que ocurre en sucursal actualiza el resumen ejecutivo en vivo.</div>
+    </section>
+
+    <!-- SLIDE 4: TU OPERACIÓN REAL + DEMO -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="brand-name">Sonda<span class="brand-sub">· Mutcha Pizza en Vivo</span></span>
+        <span class="pill coral">Demo con datos reales</span>
+      </div>
+
+      <div class="slide-body">
+        <div class="grid-2" style="align-items: center;">
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <span class="eyebrow">Validado con tu evaluación real</span>
+            <h2>Tus 31 sucursales, 75 puntos y 3 supervisores ya viven en Sonda</h2>
+            <p class="lead" style="font-size:15px;">
+              Replicamos con exactitud al decimal tus fórmulas de ponderación, exclusión de <span class="mono">N/A</span> en Food Court, penalizaciones críticas y estatus de subsanación.
+            </p>
+            <div style="padding-top:6px;">
+              <a href="https://sonda-38ccf.web.app" target="_blank" rel="noopener" class="cta-btn">
+                Abrir Demo en Vivo (sonda-38ccf.web.app) ↗
+              </a>
+            </div>
+          </div>
+
+          <div class="card" style="gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <h3>Ranking Diciembre (Hoja Totales)</h3>
+              <span class="pill emerald">8 de 31 evaluadas</span>
+            </div>
+            <div class="branch-bar"><span>1. Diego Díaz · <span style="color:var(--muted);">Néstor</span></span><span class="score-pill mono">90.3%</span></div>
+            <div class="branch-bar"><span>2. Pablo Livas · <span style="color:var(--muted);">Erika</span></span><span class="score-pill mono">89.8%</span></div>
+            <div class="branch-bar"><span>3. Raúl Salinas · <span style="color:var(--muted);">Erika</span></span><span class="score-pill mono">88.3%</span></div>
+            <div class="branch-bar"><span>4. Margaritas · <span style="color:var(--muted);">Néstor · 50% sub.</span></span><span class="score-pill mono">86.0%</span></div>
+            <div class="branch-bar"><span>5. Linda Vista · <span style="color:var(--muted);">Erika</span></span><span class="score-pill mono">84.7%</span></div>
+            <div class="branch-bar"><span>6. La Fe · <span style="color:var(--muted);">Erika</span></span><span class="score-pill mono">84.5%</span></div>
+            <div class="branch-bar"><span>7. Salinas Victoria · <span style="color:var(--muted);">Néstor · 36% sub.</span></span><span class="score-pill mono">82.8%</span></div>
+            <div class="branch-bar"><span>8. Santa Rosa · <span style="color:var(--muted);">Néstor · 50% sub.</span></span><span class="score-pill mono">80.2%</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted);">Demostración interactiva: probaremos evaluación, PDF de compromisos, subsanación y app móvil.</div>
+    </section>
+
+    <!-- SLIDE 5: MÓDULOS PLUS -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="brand-name">Sonda<span class="brand-sub">· Módulos PLUS</span></span>
+        <span class="pill coral">Diferenciadores listos</span>
+      </div>
+
+      <div class="slide-body">
+        <span class="eyebrow">Más allá del Excel</span>
+        <h2>4 diferenciadores clave para cadenas en expansión</h2>
+        <div class="grid-2">
+          <div class="card highlight">
+            <h3>2 Apps en 1: Escritorio + App Móvil Instalable</h3>
+            <p>Consola web ejecutiva para Dirección y <strong>App Móvil Instalable (PWA)</strong> en Android e iPhone sin pasar por tiendas, diseñada para auditar en piso.</p>
+          </div>
+          <div class="card highlight">
+            <h3>Modo Offline Real + Sello Anti-Fraude</h3>
+            <p>Evalúa en cocinas o plazas sin señal y sincroniza al reconectar. Cada foto se estampa con fecha, hora, sucursal y sello <span class="mono">SONDA VERIFIED</span>.</p>
+          </div>
+          <div class="card highlight">
+            <h3>Radar de Reincidencias</h3>
+            <p>Detecta en tiempo real los hallazgos que se repiten en múltiples tiendas para que Dirección ataque problemas sistémicos (capacitación, mantenimiento o abasto).</p>
+          </div>
+          <div class="card highlight">
+            <h3>Portal de Franquiciatarios + Oficio PDF</h3>
+            <p>Acceso exclusivo para socios con evolución trimestral de sus unidades, descarga de PDFs en 1 clic, envío directo por WhatsApp y Oficio Formal de Incumplimiento.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted);">Todos los módulos PLUS se activan o desactivan según el plan contratado.</div>
+    </section>
+
+    <!-- SLIDE 6: SEGURIDAD, ROLES Y NUBE -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="brand-name">Sonda<span class="brand-sub">· Control y Seguridad</span></span>
+        <span class="pill">Arquitectura Cloud</span>
+      </div>
+
+      <div class="slide-body">
+        <span class="eyebrow">Cada usuario ve exactamente lo que le corresponde</span>
+        <h2>Roles diferenciados y datos respaldados en tiempo real</h2>
+        <div class="grid-4">
+          <div class="card">
+            <span class="pill coral" style="align-self:flex-start;">Corporativo</span>
+            <h3>Dirección Operativa</h3>
+            <p>Tablero global de 32 tiendas, catálogo de sucursales, editor de plantillas versionadas y gestión de usuarios.</p>
+          </div>
+          <div class="card">
+            <span class="pill" style="align-self:flex-start;">Campo</span>
+            <h3>Supervisores</h3>
+            <p>Erika, Néstor y Santos ven sus rutas, ejecutan auditorías, recaban firma y aprueban o rechazan subsanaciones.</p>
+          </div>
+          <div class="card">
+            <span class="pill emerald" style="align-self:flex-start;">Sucursal</span>
+            <h3>Gerentes</h3>
+            <p>Acceden únicamente a los compromisos de su tienda para subir fotos del Después y notas de corrección.</p>
+          </div>
+          <div class="card">
+            <span class="pill" style="align-self:flex-start;">Socios</span>
+            <h3>Franquiciatarios</h3>
+            <p>Vista ejecutiva solo de sus sucursales con tendencia trimestral y descarga directa de reportes PDF.</p>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted);">Autenticación individual con correo/contraseña y base de datos en Google Cloud Firebase.</div>
+    </section>
+
+    <!-- SLIDE 7: PLANES E INVERSIÓN -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="brand-name">Sonda<span class="brand-sub">· Inversión</span></span>
+        <span class="pill coral">Precios editables antes de presentar</span>
+      </div>
+
+      <div class="slide-body">
+        <span class="eyebrow">Propuesta única todo incluido · Lote Base hasta 35 sucursales</span>
+        <h2>Inversión transparente hoy y ruta clara de crecimiento</h2>
+        <div class="grid-2">
+          <!-- PLAN ÚNICO PRO -->
+          <div class="card highlight">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3>Sonda · Operación Total</h3>
+              <span class="pill coral">Todo incluido</span>
+            </div>
+            <div class="price-box">
+              <span class="price-amount mono" contenteditable="true">$11,900</span>
+              <span style="font-size:12px; color:var(--muted);">MXN / mes + IVA</span>
+            </div>
+            <p style="font-size:12px;">Implementación y onboarding único: <strong class="mono" contenteditable="true" style="color:var(--ink);">$35,000 MXN + IVA</strong></p>
+            <ul class="check-list" style="margin-top:6px;">
+              <li><span class="dot coral">✓</span> <strong>Lote base hasta 35 sucursales</strong> y <strong>usuarios ilimitados</strong></li>
+              <li><span class="dot coral">✓</span> <strong>2 Apps en 1:</strong> Consola Escritorio + App Móvil Instalable (PWA)</li>
+              <li><span class="dot coral">✓</span> <strong>Modo Offline real</strong> + <strong>Sello Anti-Fraude</strong> en fotos</li>
+              <li><span class="dot coral">✓</span> Tus 75 puntos, ponderaciones exactas, penalizaciones y firma táctil</li>
+              <li><span class="dot coral">✓</span> <strong>Radar de Reincidencias</strong>, Portal Franquiciatarios y Oficio PDF</li>
+            </ul>
+            <p style="font-size:11px; color:var(--muted); margin-top:6px; border-top:1px solid var(--border); padding-top:8px;">
+              <strong style="color:var(--ink);">Expansión a nuevas plazas:</strong> cada lote adicional de <strong>+10 sucursales</strong> suma <span class="mono" contenteditable="true" style="color:var(--ink);">$2,500 MXN/mes + IVA</span> (sin costo de setup por tienda nueva).
+            </p>
+          </div>
+
+          <!-- ROADMAP FASE 2 -->
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <h3>Evolución · Fase 2</h3>
+              <span class="pill">Módulos escalables</span>
+            </div>
+            <p style="font-size:12.5px;">Una vez consolidada la operación en las 31+ tiendas, la plataforma crece contigo sin cambiar de sistema:</p>
+            <ul class="check-list" style="margin-top:4px;">
+              <li><span class="dot">✦</span> <strong>Inteligencia Artificial (IA):</strong> resumen ejecutivo mensual automático, detección de patrones críticos y alertas predictivas de tiendas en riesgo</li>
+              <li><span class="dot">✦</span> <strong>WhatsApp Business API:</strong> envío automático de PDFs al cerrar visita y recordatorios de compromisos por vencer</li>
+              <li><span class="dot">✦</span> <strong>Check-in GPS en sucursal:</strong> validación de ubicación real del supervisor al levantar la auditoría</li>
+              <li><span class="dot">✦</span> <strong>Bitácoras diarias en tienda:</strong> apertura/cierre y control de temperaturas de cocina</li>
+              <li><span class="dot">✦</span> <strong>Evidencia HD / Video y comparativos anuales</strong> por plaza y supervisor</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:12px; color:var(--muted);">Precios en MXN más IVA. Setup 50% al arranque y 50% al liberar piloto (Día 14). Haz clic en cualquier cifra para editar antes de exportar a PDF.</div>
+    </section>
+
+    <!-- SLIDE 8: PLAN DE ARRANQUE -->
+    <section class="slide">
+      <div class="slide-top">
+        <span class="brand-name">Sonda<span class="brand-sub">· Implementación</span></span>
+        <span class="pill emerald">Arranque en 14 días</span>
+      </div>
+
+      <div class="slide-body">
+        <span class="eyebrow">Puesta en marcha sin frenar la operación</span>
+        <h2>Listos para auditar en vivo en solo 2 semanas</h2>
+        <div class="grid-3">
+          <div class="card">
+            <span class="step-badge">S1</span>
+            <h3>Días 1–4 · Configuración</h3>
+            <p>Carga definitiva de las 32 tiendas, alta de cuentas de Dirección, Erika, Néstor, Santos y gerentes, y validación de plantilla v1.</p>
+          </div>
+          <div class="card">
+            <span class="step-badge">S2</span>
+            <h3>Días 5–9 · Piloto en Campo</h3>
+            <p>Pruebas reales en 5 sucursales con supervisores instalando la PWA en sus teléfonos y generando los primeros PDFs reales.</p>
+          </div>
+          <div class="card highlight">
+            <span class="step-badge">GO</span>
+            <h3>Días 10–14 · Despliegue Total</h3>
+            <p>Activación en las 32 sucursales y acceso a franquiciatarios, dejando atrás el archivo de Excel de forma definitiva.</p>
+          </div>
+        </div>
+
+        <div class="card" style="flex-direction:row; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-top:6px;">
+          <div>
+            <h3>¿Arrancamos esta semana con el piloto?</h3>
+            <p>Confírmanos el plan elegido y activamos las cuentas oficiales de tu equipo en 24 horas.</p>
+          </div>
+          <a href="https://sonda-38ccf.web.app" target="_blank" rel="noopener" class="cta-btn">
+            Probar Sonda ahora ↗
+          </a>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted);">
+        <span><strong style="color:var(--ink);">Sonda</strong> · Producto desarrollado por <strong style="color:var(--ink);">Fundere</strong></span>
+        <span>Gracias por su tiempo</span>
+      </div>
+    </section>
+  </main>
+
+  <nav class="nav-bar" aria-label="Controles de presentación">
+    <button type="button" class="nav-btn" id="prevBtn" aria-label="Diapositiva anterior">←</button>
+    <span class="slide-counter mono" id="counter">1 / 8</span>
+    <button type="button" class="nav-btn" id="nextBtn" aria-label="Siguiente diapositiva">→</button>
+    <button type="button" class="print-btn" onclick="window.print()">Exportar PDF</button>
+  </nav>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progressBar');
+    let current = 0;
+
+    function showSlide(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => showSlide(current - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => showSlide(current + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.isContentEditable) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        showSlide(current + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        showSlide(current - 1);
+      }
+    });
+
+    showSlide(0);
+  </script>
+</body>
+</html>
