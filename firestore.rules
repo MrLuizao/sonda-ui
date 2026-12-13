@@ -1,57 +1,445 @@
 rules_version = '2';
 
+// =============================================================================
+// Assumed Data Model — Sonda Multi-Tenant Operational Audit App
+// =============================================================================
+//
+// Auth Model (Spark Free Plan Prototype):
+//   - Users authenticate via Firebase Auth (Email/Password or Anonymous demo).
+//   - No Cloud Functions / Admin SDK custom claims (`request.auth.token.role`
+//     or `request.auth.token.orgId`) are present on Spark.
+//   - Every read and write requires `request.auth != null` plus strict schema,
+//     type, enum, path-ID, and size validation.
+//   - Client-side deletes are denied (`allow delete: if false;`) on all
+//     collections to prevent accidental or malicious data wipe.
+//   - SECURITY NOTE: Because `loadWorkspaceFromCloud` / `syncWorkspaceToCloud`
+//     reads and writes the `/users` directory under `/organizations/{orgId}`
+//     without custom claims, tenant isolation and RBAC are NOT enforced at the
+//     JWT layer yet. Upgrade to Blaze + Cloud Functions with custom claims
+//     (`orgId`, `role`) and restrict `/users` PII reads before multi-tenant
+//     production rollout.
+//
+// Collection: /organizations/{orgId}
+//   - id: string (required, == orgId, immutable)
+//   - name: string (required, 1..160)
+//   - slug: string (required, 1..100)
+//   - industryLabel: string (optional, 0..160)
+//   - folioPrefix: string (optional, 0..24)
+//   - brandColor: string (required, 1..32)
+//   - accentColor: string (required, 1..32)
+//   - scoringConfig: map (required, has healthThresholds & criticalEscalationThreshold)
+//   - features: map (required, <= 20 keys)
+//   - workspaceId: string (optional, 0..128)
+//   - updatedAt: string (optional, 0..64)
+//
+// Collection: /organizations/{orgId}/branches/{branchId}
+//   - id: string (required, == branchId, immutable)
+//   - orgId: string (required, == orgId, immutable)
+//   - name: string (required, 1..160)
+//   - code: string (required, 1..40)
+//   - city: string (required, 1..120)
+//   - type: string (required, 'CON_COMEDOR' | 'FOOD_COURT')
+//   - ownership: string (required, 'FRANQUICIA' | 'PROPIA')
+//   - franchiseeName: string (required, 0..160)
+//   - franchiseeId: string (optional, 0..128)
+//   - managerName: string (required, 0..160)
+//   - managerId: string (optional, 0..128)
+//   - assignedAuditorId: string (required, 0..128)
+//   - assignedAuditorName: string (required, 0..160)
+//   - active: bool (required)
+//   - historicalScores: list (optional, <= 120 items)
+//
+// Collection: /organizations/{orgId}/templates/{templateId}
+//   - id: string (required, == templateId, immutable)
+//   - orgId: string (required, == orgId, immutable)
+//   - name: string (required, 1..200)
+//   - version: number (required, 1..10000)
+//   - isActive: bool (required)
+//   - updatedAt: string (required, 1..64)
+//   - areas: list (required, <= 30 areas)
+//   - criticalPenalties: list (required, <= 100 penalties)
+//
+// Collection: /organizations/{orgId}/users/{userId}
+//   - id: string (required, == userId, immutable)
+//   - orgId: string (required, == orgId, immutable)
+//   - name: string (required, 1..160)
+//   - email: string (required, valid email, <= 254)
+//   - role: string (required, 'super_admin'|'org_admin'|'auditor'|'branch_manager'|'franchisee')
+//   - branchIds: list (required, <= 500 items)
+//   - active: bool (required)
+//
+// Collection: /organizations/{orgId}/audits/{auditId}
+//   - id: string (required, == auditId, immutable)
+//   - orgId: string (required, == orgId, immutable)
+//   - folio: string (required, 1..80)
+//   - period: string (required, YYYY-MM)
+//   - auditDate: string (required, 1..32)
+//   - auditTime: string (required, 1..16)
+//   - visitType: string (required, 'MENSUAL'|'REVISITA'|'EXTRAORDINARIA')
+//   - branchId: string (required, 1..128)
+//   - branchSnapshot: map (required, <= 15 keys)
+//   - auditorId: string (required, 1..128)
+//   - auditorName: string (required, 1..160)
+//   - templateId: string (required, 1..128)
+//   - templateVersion: number (required, 1..10000)
+//   - templateSnapshot: map (required, <= 15 keys)
+//   - status: string (required, 'IN_PROGRESS'|'SIGNED'|'CLOSED')
+//   - responses: map (required, <= 300 entries)
+//   - appliedPenalties: list (required, <= 100 entries)
+//   - strengths: list (required, <= 50 entries)
+//   - opportunities: list (required, <= 50 entries)
+//   - nextVisitDate: string (optional, 0..32)
+//   - managerSignature: map (optional, <= 10 keys)
+//   - summary: map (required, <= 20 keys)
+//   - remediation: map (required, <= 10 keys)
+//   - createdAt: string (required, 1..64, immutable)
+//   - updatedAt: string (required, 1..64)
+//
+// Collection: /organizations/{orgId}/audits/{auditId}/actionItems/{itemId}
+//   - id: string (required, == itemId, immutable)
+//   - auditId: string (required, == auditId, immutable)
+//   - branchId: string (required, 1..128, immutable)
+//   - branchName: string (required, 1..160)
+//   - period: string (required, YYYY-MM)
+//   - sourceType: string (required, 'CHECKLIST'|'PENALTY')
+//   - sourceId: string (required, 1..128)
+//   - category: string (required, 1..160)
+//   - itemTitle: string (required, 1..300)
+//   - scoreObtained: number (optional, -100..10)
+//   - correctiveAction: string (required, 0..2000)
+//   - responsibleRole: string (required, 'GERENTE'|'COCINA'|'CAJA'|'MKT'|'FRANQUICIATARIO')
+//   - urgency: string (required, 'ALTA'|'MEDIA'|'BAJA')
+//   - startDate: string (required, 1..32)
+//   - dueDate: string (required, 1..32)
+//   - resolvedAt: string (optional, 0..64)
+//   - status: string (required, 'OPEN'|'SUBMITTED'|'APPROVED'|'REJECTED')
+//   - photosBefore: list (required, <= 20 entries)
+//   - photosAfter: list (required, <= 20 entries)
+//   - managerNotes: string (optional, 0..2000)
+//   - auditorReviewNotes: string (optional, 0..2000)
+//   - updatedAt: string (required, 1..64)
+//
+// =============================================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() {
+
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+
+    function isAuthenticated() {
       return request.auth != null;
     }
 
-    function isSuperAdmin() {
-      return isSignedIn() && request.auth.token.role == 'super_admin';
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128;
     }
 
-    function belongsToOrg(orgId) {
-      return isSignedIn() && (isSuperAdmin() || request.auth.token.orgId == orgId);
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
     }
 
-    function isOrgAdmin(orgId) {
-      return belongsToOrg(orgId) && (isSuperAdmin() || request.auth.token.role == 'org_admin');
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
     }
 
-    function isAuditorOrAbove(orgId) {
-      return belongsToOrg(orgId) && request.auth.token.role in ['super_admin', 'org_admin', 'auditor'];
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
     }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return isBoundedString(val, 1, maxLen);
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || isBoundedString(data[field], 0, maxLen);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidPeriod(period) {
+      return period is string && period.matches('^\\d{4}-\\d{2}$');
+    }
+
+    // =========================================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // =========================================================================
+
+    function isValidOrganization(data, orgId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'name', 'slug', 'industryLabel', 'folioPrefix',
+          'brandColor', 'accentColor', 'scoringConfig', 'features',
+          'workspaceId', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'name', 'slug', 'brandColor', 'accentColor',
+          'scoringConfig', 'features'
+        ]) &&
+        data.id == orgId &&
+        isNonEmptyString(data.name, 160) &&
+        isNonEmptyString(data.slug, 100) &&
+        isOptionalString(data, 'industryLabel', 160) &&
+        isOptionalString(data, 'folioPrefix', 24) &&
+        isNonEmptyString(data.brandColor, 32) &&
+        isNonEmptyString(data.accentColor, 32) &&
+        data.scoringConfig is map &&
+        data.scoringConfig.size() <= 10 &&
+        data.scoringConfig.keys().hasAll(['healthThresholds', 'criticalEscalationThreshold']) &&
+        data.scoringConfig.healthThresholds is map &&
+        data.scoringConfig.criticalEscalationThreshold is number &&
+        data.features is map &&
+        data.features.size() <= 20 &&
+        isOptionalString(data, 'workspaceId', 128) &&
+        isOptionalString(data, 'updatedAt', 64);
+    }
+
+    function isValidBranch(data, orgId, branchId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'orgId', 'name', 'code', 'city', 'type', 'ownership',
+          'franchiseeName', 'franchiseeId', 'managerName', 'managerId',
+          'assignedAuditorId', 'assignedAuditorName', 'active',
+          'historicalScores'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'orgId', 'name', 'code', 'city', 'type', 'ownership',
+          'franchiseeName', 'managerName', 'assignedAuditorId',
+          'assignedAuditorName', 'active'
+        ]) &&
+        data.id == branchId &&
+        data.orgId == orgId &&
+        isNonEmptyString(data.name, 160) &&
+        isNonEmptyString(data.code, 40) &&
+        isNonEmptyString(data.city, 120) &&
+        data.type in ['CON_COMEDOR', 'FOOD_COURT'] &&
+        data.ownership in ['FRANQUICIA', 'PROPIA'] &&
+        isBoundedString(data.franchiseeName, 0, 160) &&
+        isOptionalString(data, 'franchiseeId', 128) &&
+        isBoundedString(data.managerName, 0, 160) &&
+        isOptionalString(data, 'managerId', 128) &&
+        isBoundedString(data.assignedAuditorId, 0, 128) &&
+        isBoundedString(data.assignedAuditorName, 0, 160) &&
+        data.active is bool &&
+        (!('historicalScores' in data) ||
+          data.historicalScores == null ||
+          (data.historicalScores is list && data.historicalScores.size() <= 120));
+    }
+
+    function isValidTemplate(data, orgId, templateId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'orgId', 'name', 'version', 'isActive',
+          'updatedAt', 'areas', 'criticalPenalties'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'orgId', 'name', 'version', 'isActive',
+          'updatedAt', 'areas', 'criticalPenalties'
+        ]) &&
+        data.id == templateId &&
+        data.orgId == orgId &&
+        isNonEmptyString(data.name, 200) &&
+        data.version is number &&
+        data.version >= 1 &&
+        data.version <= 10000 &&
+        data.isActive is bool &&
+        isNonEmptyString(data.updatedAt, 64) &&
+        data.areas is list &&
+        data.areas.size() <= 30 &&
+        data.criticalPenalties is list &&
+        data.criticalPenalties.size() <= 100;
+    }
+
+    function isValidUser(data, orgId, userId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'orgId', 'name', 'email', 'role', 'branchIds', 'active'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'orgId', 'name', 'email', 'role', 'branchIds', 'active'
+        ]) &&
+        data.id == userId &&
+        data.orgId == orgId &&
+        isNonEmptyString(data.name, 160) &&
+        isValidEmail(data.email) &&
+        data.role in ['super_admin', 'org_admin', 'auditor', 'branch_manager', 'franchisee'] &&
+        data.branchIds is list &&
+        data.branchIds.size() <= 500 &&
+        data.active is bool;
+    }
+
+    function isValidAudit(data, orgId, auditId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'orgId', 'folio', 'period', 'auditDate', 'auditTime',
+          'visitType', 'branchId', 'branchSnapshot', 'auditorId', 'auditorName',
+          'templateId', 'templateVersion', 'templateSnapshot', 'status',
+          'responses', 'appliedPenalties', 'strengths', 'opportunities',
+          'nextVisitDate', 'managerSignature', 'summary', 'remediation',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'orgId', 'folio', 'period', 'auditDate', 'auditTime',
+          'visitType', 'branchId', 'branchSnapshot', 'auditorId', 'auditorName',
+          'templateId', 'templateVersion', 'templateSnapshot', 'status',
+          'responses', 'appliedPenalties', 'strengths', 'opportunities',
+          'summary', 'remediation', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == auditId &&
+        data.orgId == orgId &&
+        isNonEmptyString(data.folio, 80) &&
+        isValidPeriod(data.period) &&
+        isNonEmptyString(data.auditDate, 32) &&
+        isNonEmptyString(data.auditTime, 16) &&
+        data.visitType in ['MENSUAL', 'REVISITA', 'EXTRAORDINARIA'] &&
+        isNonEmptyString(data.branchId, 128) &&
+        data.branchSnapshot is map &&
+        data.branchSnapshot.size() <= 15 &&
+        isNonEmptyString(data.auditorId, 128) &&
+        isNonEmptyString(data.auditorName, 160) &&
+        isNonEmptyString(data.templateId, 128) &&
+        data.templateVersion is number &&
+        data.templateVersion >= 1 &&
+        data.templateVersion <= 10000 &&
+        data.templateSnapshot is map &&
+        data.templateSnapshot.size() <= 15 &&
+        data.status in ['IN_PROGRESS', 'SIGNED', 'CLOSED'] &&
+        data.responses is map &&
+        data.responses.size() <= 300 &&
+        data.appliedPenalties is list &&
+        data.appliedPenalties.size() <= 100 &&
+        data.strengths is list &&
+        data.strengths.size() <= 50 &&
+        data.opportunities is list &&
+        data.opportunities.size() <= 50 &&
+        isOptionalString(data, 'nextVisitDate', 32) &&
+        (!('managerSignature' in data) ||
+          data.managerSignature == null ||
+          (data.managerSignature is map && data.managerSignature.size() <= 10)) &&
+        data.summary is map &&
+        data.summary.size() <= 20 &&
+        data.remediation is map &&
+        data.remediation.size() <= 10 &&
+        isNonEmptyString(data.createdAt, 64) &&
+        isNonEmptyString(data.updatedAt, 64);
+    }
+
+    function isValidActionItem(data, auditId, itemId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'auditId', 'branchId', 'branchName', 'period',
+          'sourceType', 'sourceId', 'category', 'itemTitle', 'scoreObtained',
+          'correctiveAction', 'responsibleRole', 'urgency', 'startDate',
+          'dueDate', 'resolvedAt', 'status', 'photosBefore', 'photosAfter',
+          'managerNotes', 'auditorReviewNotes', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'auditId', 'branchId', 'branchName', 'period',
+          'sourceType', 'sourceId', 'category', 'itemTitle',
+          'correctiveAction', 'responsibleRole', 'urgency', 'startDate',
+          'dueDate', 'status', 'photosBefore', 'photosAfter', 'updatedAt'
+        ]) &&
+        data.id == itemId &&
+        data.auditId == auditId &&
+        isNonEmptyString(data.branchId, 128) &&
+        isNonEmptyString(data.branchName, 160) &&
+        isValidPeriod(data.period) &&
+        data.sourceType in ['CHECKLIST', 'PENALTY'] &&
+        isNonEmptyString(data.sourceId, 128) &&
+        isNonEmptyString(data.category, 160) &&
+        isNonEmptyString(data.itemTitle, 300) &&
+        (!('scoreObtained' in data) ||
+          data.scoreObtained == null ||
+          (data.scoreObtained is number &&
+            data.scoreObtained >= -100 &&
+            data.scoreObtained <= 10)) &&
+        isBoundedString(data.correctiveAction, 0, 2000) &&
+        data.responsibleRole in ['GERENTE', 'COCINA', 'CAJA', 'MKT', 'FRANQUICIATARIO'] &&
+        data.urgency in ['ALTA', 'MEDIA', 'BAJA'] &&
+        isNonEmptyString(data.startDate, 32) &&
+        isNonEmptyString(data.dueDate, 32) &&
+        isOptionalString(data, 'resolvedAt', 64) &&
+        data.status in ['OPEN', 'SUBMITTED', 'APPROVED', 'REJECTED'] &&
+        data.photosBefore is list &&
+        data.photosBefore.size() <= 20 &&
+        data.photosAfter is list &&
+        data.photosAfter.size() <= 20 &&
+        isOptionalString(data, 'managerNotes', 2000) &&
+        isOptionalString(data, 'auditorReviewNotes', 2000) &&
+        isNonEmptyString(data.updatedAt, 64);
+    }
+
+    // =========================================================================
+    // Default Deny All Unmatched Paths
+    // =========================================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Multi-Tenant Organization Collections
+    // =========================================================================
 
     match /organizations/{orgId} {
-      allow read: if belongsToOrg(orgId);
-      allow write: if isSuperAdmin();
+      allow read: if isAuthenticated() && isValidId(orgId);
+      allow create: if isAuthenticated() && isValidId(orgId) &&
+        isValidOrganization(request.resource.data, orgId);
+      allow update: if isAuthenticated() && isValidId(orgId) &&
+        isValidOrganization(request.resource.data, orgId) &&
+        areImmutableFieldsUnchanged(['id']);
+      allow delete: if false;
 
       match /branches/{branchId} {
-        allow read: if belongsToOrg(orgId);
-        allow write: if isOrgAdmin(orgId);
+        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(branchId);
+        allow create: if isAuthenticated() && isValidId(orgId) && isValidId(branchId) &&
+          isValidBranch(request.resource.data, orgId, branchId);
+        allow update: if isAuthenticated() && isValidId(orgId) && isValidId(branchId) &&
+          isValidBranch(request.resource.data, orgId, branchId) &&
+          areImmutableFieldsUnchanged(['id', 'orgId']);
+        allow delete: if false;
       }
 
       match /templates/{templateId} {
-        allow read: if belongsToOrg(orgId);
-        allow write: if isOrgAdmin(orgId);
+        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(templateId);
+        allow create: if isAuthenticated() && isValidId(orgId) && isValidId(templateId) &&
+          isValidTemplate(request.resource.data, orgId, templateId);
+        allow update: if isAuthenticated() && isValidId(orgId) && isValidId(templateId) &&
+          isValidTemplate(request.resource.data, orgId, templateId) &&
+          areImmutableFieldsUnchanged(['id', 'orgId']);
+        allow delete: if false;
       }
 
-      match /users/{uid} {
-        allow read: if belongsToOrg(orgId);
-        allow write: if isOrgAdmin(orgId);
+      match /users/{userId} {
+        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(userId);
+        allow create: if isAuthenticated() && isValidId(orgId) && isValidId(userId) &&
+          isValidUser(request.resource.data, orgId, userId);
+        allow update: if isAuthenticated() && isValidId(orgId) && isValidId(userId) &&
+          isValidUser(request.resource.data, orgId, userId) &&
+          areImmutableFieldsUnchanged(['id', 'orgId']);
+        allow delete: if false;
       }
 
       match /audits/{auditId} {
-        allow read: if belongsToOrg(orgId);
-        allow create, update: if isAuditorOrAbove(orgId);
-        allow delete: if isOrgAdmin(orgId);
+        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(auditId);
+        allow create: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) &&
+          isValidAudit(request.resource.data, orgId, auditId);
+        allow update: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) &&
+          isValidAudit(request.resource.data, orgId, auditId) &&
+          areImmutableFieldsUnchanged(['id', 'orgId', 'createdAt']);
+        allow delete: if false;
 
         match /actionItems/{itemId} {
-          allow read: if belongsToOrg(orgId);
-          allow create, delete: if isAuditorOrAbove(orgId);
-          // Gerentes pueden subir fotos del Después y notas de subsanación
-          allow update: if isAuditorOrAbove(orgId)
-            || (belongsToOrg(orgId) && request.auth.token.role == 'branch_manager');
+          allow read: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) && isValidId(itemId);
+          allow create: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) && isValidId(itemId) &&
+            isValidActionItem(request.resource.data, auditId, itemId);
+          allow update: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) && isValidId(itemId) &&
+            isValidActionItem(request.resource.data, auditId, itemId) &&
+            areImmutableFieldsUnchanged(['id', 'auditId', 'branchId']);
+          allow delete: if false;
         }
       }
     }

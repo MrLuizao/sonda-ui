@@ -49,11 +49,40 @@ npx serve .output/public
 # 4. Construir y publicar directamente en Firebase Hosting (https://sonda-38ccf.web.app)
 pnpm run deploy
 
-# 5. Publicar reglas de seguridad de Firestore y Storage (cuando se activen en consola)
-npx firebase-tools deploy --only firestore:rules,storage:rules
+# 5. Publicar reglas de seguridad de Firestore (plan Spark)
+npx firebase-tools deploy --only firestore:rules --project sonda-38ccf
 ```
 
-## Configuración de Workspaces y Demo (`nuxt.config.ts` / `.env`)
-- `NUXT_PUBLIC_SHOW_INTERNAL_WORKSPACES=false` — oculta workspaces internos de prospectos.
-- `NUXT_PUBLIC_SHOW_SUPER_ADMIN_OPTION=true` — muestra u oculta el acceso de **Super Admin** en `/login` y el header.
-- `NUXT_PUBLIC_DEFAULT_WORKSPACE_ID=cafe-nomada` — define el workspace inicial.
+## Arquitectura de Base de Datos en Cloud Firestore (Multi-Tenant)
+
+La aplicación persiste y sincroniza en tiempo real (`onSnapshot` + `persistentLocalCache` offline) bajo la siguiente estructura en **Cloud Firestore (Standard / Native)**:
+
+```text
+organizations/
+└── org-mutcha-pizza                  # Configuración de empresa (umbrales 95/80/70, módulos PLUS, identidad)
+    ├── branches/                     # Catálogo de 31 sucursales (municipio, tipo, franquicia/propia, gerente, franquiciatario, supervisor, historial)
+    ├── templates/                    # Plantillas versionadas (5 áreas, 75 puntos con ponderación, 11 penalizaciones críticas)
+    ├── users/                        # Directorio de usuarios y roles RBAC (Super Admin, Corporativo, Supervisores, Gerentes, Franquiciatarios)
+    └── audits/                       # Evaluaciones mensuales (folio, fecha, snapshots inmutables, 75 respuestas, penalizaciones, firma, resumen)
+        └── actionItems/              # Compromisos y subsanados Antes / Después (acción correctiva, responsable, urgencia, fecha límite, fotos, estatus)
+```
+
+### Decisiones clave de arquitectura
+- **Aislamiento Multi-Tenant (`organizations/{orgId}`)**: permite operar varias cadenas/marcas desde la misma instancia sin mezclar datos.
+- **Snapshots inmutables en auditorías**: cada auditoría guarda `templateSnapshot` y `branchSnapshot` para que cambios futuros en la plantilla nunca alteren calificaciones históricas.
+- **Subcolección `actionItems` independiente**: agiliza la carga de evidencias del *Después* y aprobaciones sin reescribir las 75 respuestas de la auditoría.
+- **Compatible con plan gratuito Spark**: las fotos Antes/Después se comprimen (`≤ 80 KB`, `960px` máx.) y se guardan inline cuando `enableFirebaseStorage: false`; al activar Firebase Storage (plan Blaze) solo se cambia a `true` en `nuxt.config.ts`.
+- **PWA Instalable + Offline-First**: incluye `manifest.webmanifest`, íconos `192x192`, `512x512`, `maskable`, `apple-touch-icon.png` y precaché Workbox (`sw.js`).
+
+## Paridad Validada contra Excel (`Evaluacion_Operativa_MP_Diciembre.xlsx`)
+- **31 sucursales reales** con municipio, tipo (`CON_COMEDOR` / `FOOD_COURT`), franquicia/propia, gerente real y franquiciatario real.
+- **3 supervisores reales**: Erika, Néstor y Santos.
+- **75 reactivos / 137.0 pts base** (con exclusión automática de `N/A` del denominador) + **11 penalizaciones críticas** con escalamiento a `≤ -20 pts`.
+- **8 sucursales evaluadas con coincidencia exacta contra `Totales`** (validadas por `pnpm test`): Diego Díaz (`90.3%`), Pablo Livas (`89.8%`), Raúl Salinas (`88.3%`), Margaritas (`86.0%`), Linda Vista (`84.7%`), La Fe (`84.5%`), Salinas Victoria (`82.8%`) y Santa Rosa (`80.2%`), junto con sus hallazgos y `% Subsanado` reales.
+
+## Configuración de Workspaces y Firebase (`nuxt.config.ts`)
+- `showInternalWorkspaces: true` — habilita **Mutcha Pizza**.
+- `showDemoWorkspaces: false` — oculta los workspaces demo (*Café Nómada* y *Clínicas Aura Dental*) sin eliminar la funcionalidad multi-tenant.
+- `showSuperAdminOption: true` — muestra u oculta el acceso **Super Admin** en `/login` y el header.
+- `defaultWorkspaceId: 'mutcha-pizza'` — define el workspace inicial.
+- `enableFirebaseStorage: false` — cambiar a `true` cuando se active Firebase Storage (plan Blaze).

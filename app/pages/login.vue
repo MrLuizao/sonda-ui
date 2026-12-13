@@ -41,9 +41,10 @@ const demoHighlights = [
   { bold: 'Visibilidad total:', text: 'ranking, reincidencias y salud de toda tu cadena.' }
 ]
 
-function enterAsUser(userId: string) {
+async function enterAsUser(userId: string) {
   const user = store.loginAsUser(userId)
   if (!user) return
+  void store.initCloudSync()
   router.push(getDefaultHomeForRole(user.role))
 }
 
@@ -53,6 +54,7 @@ async function handleEmailSubmit() {
     await signInWithFirebaseAuth(targetEmail, password.value)
   }
   const user = store.loginWithEmail(targetEmail)
+  void store.initCloudSync()
   router.push(getDefaultHomeForRole(user.role))
 }
 </script>

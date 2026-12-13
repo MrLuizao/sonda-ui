@@ -10,7 +10,7 @@ export interface PhotoWatermarkOptions {
 export function usePhotoCapture() {
   const isCompressing = ref(false)
   const store = useAuditStore()
-  const { isConfigured, uploadPhotoToStorage } = useFirebaseSync()
+  const { isStorageEnabled, uploadPhotoToStorage } = useFirebaseSync()
 
   async function processFiles(
     files: FileList | File[],
@@ -25,8 +25,8 @@ export function usePhotoCapture() {
         let targetFile: Blob = file
         try {
           targetFile = await imageCompression(file, {
-            maxSizeMB: 0.25,
-            maxWidthOrHeight: 1280,
+            maxSizeMB: 0.08,
+            maxWidthOrHeight: 960,
             useWebWorker: true
           })
         } catch {
@@ -47,8 +47,8 @@ export function usePhotoCapture() {
         let resolvedUrl = finalDataUrl
         let pendingSync = isOffline
 
-        // Upload to Firebase Storage when online and configured; keep local dataUrl fallback if offline/blocked
-        if (!isOffline && isConfigured.value) {
+        // Upload to Firebase Storage when Storage is enabled (Blaze); on Spark free plan keep compressed dataUrl inside Firestore
+        if (!isOffline && isStorageEnabled.value) {
           const uploadedUrl = await uploadPhotoToStorage(
             store.organization.id,
             watermark?.branchName?.toLowerCase().replace(/\s+/g, '-') || 'general',

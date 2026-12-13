@@ -12,6 +12,7 @@ import {
   calculateRemediationSummary,
   syncActionItemsFromAudit
 } from '../utils/scoring'
+import { EXCEL_MUTCHA_AUDITS, EXCEL_MUTCHA_BRANCHES } from './mutcha-pizza-excel'
 
 export const MUTCHA_ORG: Organization = {
   id: 'org-mutcha-pizza',
@@ -60,83 +61,51 @@ export const DEMO_USERS: AppUser[] = [
   {
     id: 'usr-aud-erika',
     orgId: MUTCHA_ORG.id,
-    name: 'Erika Morales',
+    name: 'Erika (Supervisora)',
     email: 'erika.auditoria@mutchapizza.mx',
     role: 'auditor',
-    branchIds: ['br-diego', 'br-lafe', 'br-lindav', 'br-livas', 'br-marg', 'br-rauls', 'br-salinasv', 'br-santar', 'br-berne', 'br-metro'],
+    branchIds: EXCEL_MUTCHA_BRANCHES.filter(b => b.assignedAuditorId === 'usr-aud-erika').map(b => b.id),
     active: true
   },
   {
     id: 'usr-aud-nestor',
     orgId: MUTCHA_ORG.id,
-    name: 'Néstor Garza',
+    name: 'Néstor (Supervisor)',
     email: 'nestor.auditoria@mutchapizza.mx',
     role: 'auditor',
-    branchIds: ['br-alle', 'br-anzu', 'br-ciene', 'br-ciud', 'br-contr', 'br-fundad', 'br-gale', 'br-garci', 'br-house', 'br-huin'],
+    branchIds: EXCEL_MUTCHA_BRANCHES.filter(b => b.assignedAuditorId === 'usr-aud-nestor').map(b => b.id),
     active: true
   },
   {
     id: 'usr-aud-santos',
     orgId: MUTCHA_ORG.id,
-    name: 'Santos Treviño',
+    name: 'Santos (Supervisor)',
     email: 'santos.auditoria@mutchapizza.mx',
     role: 'auditor',
-    branchIds: ['br-linar', 'br-montem', 'br-pesque', 'br-plazam', 'br-ramosa', 'br-rioja', 'br-santae', 'br-soli', 'br-topoc', 'br-vistas', 'br-zua'],
+    branchIds: EXCEL_MUTCHA_BRANCHES.filter(b => b.assignedAuditorId === 'usr-aud-santos').map(b => b.id),
     active: true
   },
   {
     id: 'usr-mgr-diego',
     orgId: MUTCHA_ORG.id,
-    name: 'Carlos Méndez (Gerente Diego Díaz)',
+    name: 'Hilda (Gerente Diego Díaz)',
     email: 'gerente.diegodiaz@mutchapizza.mx',
     role: 'branch_manager',
     branchIds: ['br-diego'],
     active: true
   },
   {
-    id: 'usr-franq-norte',
+    id: 'usr-franq-lucy',
     orgId: MUTCHA_ORG.id,
-    name: 'Grupo Franquicias Norte',
-    email: 'socio.norte@mutchapizza.mx',
+    name: 'Sra. Lucy (Franquiciataria)',
+    email: 'socio.lucy@mutchapizza.mx',
     role: 'franchisee',
-    branchIds: ['br-diego', 'br-lafe', 'br-livas', 'br-lindav'],
+    branchIds: ['br-diego', 'br-lafe', 'br-lindav'],
     active: true
   }
 ]
 
-export const MUTCHA_BRANCHES: Branch[] = [
-  { id: 'br-alle', orgId: MUTCHA_ORG.id, name: 'Allende', code: 'Alle', city: 'Allende', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Sur NL', managerName: 'Luis Cavazos', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-anzu', orgId: MUTCHA_ORG.id, name: 'Anzures', code: 'Anzu', city: 'Juárez', type: 'FOOD_COURT', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Oriente', managerName: 'Sofía Martínez', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-berne', orgId: MUTCHA_ORG.id, name: 'Berneses', code: 'Berne', city: 'San Nicolás', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Grupo San Nicolás', managerName: 'Marco Villarreal', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true },
-  { id: 'br-ciene', orgId: MUTCHA_ORG.id, name: 'Ciénega', code: 'Ciene', city: 'Ciénega de Flores', type: 'CON_COMEDOR', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Diana López', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-ciud', orgId: MUTCHA_ORG.id, name: 'Ciudadela', code: 'Ciud', city: 'Juárez', type: 'FOOD_COURT', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Jorge Reyes', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-contr', orgId: MUTCHA_ORG.id, name: 'Contry', code: 'Contr', city: 'Monterrey', type: 'FOOD_COURT', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Monterrey Sur', managerName: 'Valeria Cruz', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-diego', orgId: MUTCHA_ORG.id, name: 'Diego Díaz', code: 'Diego', city: 'San Nicolás', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Grupo Franquicias Norte', franchiseeId: 'usr-franq-norte', managerName: 'Carlos Méndez', managerId: 'usr-mgr-diego', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true, historicalScores: [{ period: '2026-10', label: 'Oct', percentage: 86.2 }, { period: '2026-11', label: 'Nov', percentage: 89.4 }] },
-  { id: 'br-fundad', orgId: MUTCHA_ORG.id, name: 'Fundadores', code: 'Fundad', city: 'Saltillo', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Coahuila', managerName: 'Héctor Ramos', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-gale', orgId: MUTCHA_ORG.id, name: 'Galeana', code: 'Gale', city: 'Galeana', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Sur NL', managerName: 'Rosaura Peña', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-garci', orgId: MUTCHA_ORG.id, name: 'García', code: 'Garci', city: 'García', type: 'CON_COMEDOR', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Fernando Ortiz', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-house', orgId: MUTCHA_ORG.id, name: 'House San Francisco', code: 'House', city: 'Juárez', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Oriente', managerName: 'Andrea Salinas', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-huin', orgId: MUTCHA_ORG.id, name: 'Huinalá', code: 'Huin', city: 'Apodaca', type: 'FOOD_COURT', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Ricardo Flores', assignedAuditorId: 'usr-aud-nestor', assignedAuditorName: 'Néstor Garza', active: true },
-  { id: 'br-lafe', orgId: MUTCHA_ORG.id, name: 'La Fe', code: 'La Fe', city: 'San Nicolás', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Grupo Franquicias Norte', franchiseeId: 'usr-franq-norte', managerName: 'Paola Domínguez', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true, historicalScores: [{ period: '2026-10', label: 'Oct', percentage: 92.1 }, { period: '2026-11', label: 'Nov', percentage: 95.8 }] },
-  { id: 'br-linar', orgId: MUTCHA_ORG.id, name: 'Linares', code: 'Linar', city: 'Linares', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Sur NL', managerName: 'Arturo Cantú', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-lindav', orgId: MUTCHA_ORG.id, name: 'Linda Vista', code: 'Linda V', city: 'Guadalupe', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Grupo Franquicias Norte', franchiseeId: 'usr-franq-norte', managerName: 'Gabriela Soto', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true, historicalScores: [{ period: '2026-10', label: 'Oct', percentage: 84.5 }, { period: '2026-11', label: 'Nov', percentage: 79.0 }] },
-  { id: 'br-marg', orgId: MUTCHA_ORG.id, name: 'Margaritas', code: 'Marg', city: 'Guadalupe', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Guadalupe', managerName: 'Miguel Ángel Ruiz', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true },
-  { id: 'br-metro', orgId: MUTCHA_ORG.id, name: 'Metroplex', code: 'Metro', city: 'Apodaca', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Apodaca', managerName: 'Lucía Herrera', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true },
-  { id: 'br-montem', orgId: MUTCHA_ORG.id, name: 'Montemorelos', code: 'Montem', city: 'Montemorelos', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Sur NL', managerName: 'Sergio Tamez', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-livas', orgId: MUTCHA_ORG.id, name: 'Pablo Livas', code: 'Livas', city: 'Guadalupe', type: 'FOOD_COURT', ownership: 'FRANQUICIA', franchiseeName: 'Grupo Franquicias Norte', franchiseeId: 'usr-franq-norte', managerName: 'Daniela Ríos', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true, historicalScores: [{ period: '2026-10', label: 'Oct', percentage: 88.0 }, { period: '2026-11', label: 'Nov', percentage: 91.2 }] },
-  { id: 'br-pesque', orgId: MUTCHA_ORG.id, name: 'Pesquería', code: 'Pesque', city: 'Pesquería', type: 'CON_COMEDOR', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Iván Lozano', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-plazam', orgId: MUTCHA_ORG.id, name: 'Plaza México', code: 'Plaza M', city: 'Monterrey', type: 'FOOD_COURT', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Centro Mty', managerName: 'Karen Vargas', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-ramosa', orgId: MUTCHA_ORG.id, name: 'Ramos Arizpe', code: 'RamosA', city: 'Ramos Arizpe', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Coahuila', managerName: 'Eduardo Navarro', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-rauls', orgId: MUTCHA_ORG.id, name: 'Raúl Salinas', code: 'Raul S', city: 'Escobedo', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Grupo Escobedo', managerName: 'Patricia Medina', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true },
-  { id: 'br-rioja', orgId: MUTCHA_ORG.id, name: 'La Rioja', code: 'Rioja', city: 'Monterrey', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Monterrey Sur', managerName: 'Roberto Garza', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-salinasv', orgId: MUTCHA_ORG.id, name: 'Salinas Victoria', code: 'Salinas V', city: 'Salinas Victoria', type: 'CON_COMEDOR', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Mónica Elizondo', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true },
-  { id: 'br-santae', orgId: MUTCHA_ORG.id, name: 'Santa Elena', code: 'Santa E', city: 'Zuazua', type: 'CON_COMEDOR', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Óscar Morales', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-santar', orgId: MUTCHA_ORG.id, name: 'Santa Rosa', code: 'Santa R', city: 'Apodaca', type: 'FOOD_COURT', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Apodaca', managerName: 'Alejandra Ponce', assignedAuditorId: 'usr-aud-erika', assignedAuditorName: 'Erika Morales', active: true },
-  { id: 'br-soli', orgId: MUTCHA_ORG.id, name: 'Solidaridad', code: 'Soli', city: 'Monterrey', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Poniente', managerName: 'Raúl Castillo', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-topoc', orgId: MUTCHA_ORG.id, name: 'Topo Chico', code: 'TopoC', city: 'Monterrey', type: 'FOOD_COURT', ownership: 'FRANQUICIA', franchiseeName: 'Franquicia Poniente', managerName: 'Claudia Ibarra', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-vistas', orgId: MUTCHA_ORG.id, name: 'Vistas del Río', code: 'Vistas', city: 'Juárez', type: 'CON_COMEDOR', ownership: 'FRANQUICIA', franchiseeName: 'Operadora Oriente', managerName: 'José Luis Vega', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true },
-  { id: 'br-zua', orgId: MUTCHA_ORG.id, name: 'Zuazua', code: 'Zua', city: 'Zuazua', type: 'CON_COMEDOR', ownership: 'PROPIA', franchiseeName: 'Corporativo Mutcha', managerName: 'Verónica Delgado', assignedAuditorId: 'usr-aud-santos', assignedAuditorName: 'Santos Treviño', active: true }
-]
+export const MUTCHA_BRANCHES: Branch[] = EXCEL_MUTCHA_BRANCHES
 
 export const MUTCHA_TEMPLATE: AuditTemplate = {
   id: 'tpl-mutcha-v1',
@@ -313,214 +282,65 @@ const SAMPLE_SIGNATURE_SVG = `data:image/svg+xml;charset=utf-8,${encodeURICompon
   </svg>`
 )}`
 
-function buildResponses(
-  branch: Branch,
-  overrides: Record<string, { score: 0 | 1 | 2 | 3 | 4 | 5 | 'NA'; observation?: string; photoLabel?: string }>
-): Record<string, AuditItemResponse> {
-  const responses: Record<string, AuditItemResponse> = {}
-  const now = '2026-12-08T15:30:00Z'
-
-  for (const area of MUTCHA_TEMPLATE.areas) {
-    for (const item of area.items) {
-      const autoNA = item.autoNAForTypes?.includes(branch.type)
-      const override = overrides[item.id]
-      const score = override ? override.score : (autoNA ? 'NA' : 5)
-
-      responses[item.id] = {
-        itemId: item.id,
-        score,
-        observation: override?.observation ?? '',
-        responsibleRole: 'GERENTE',
-        urgency: typeof score === 'number' && score <= 1 ? 'ALTA' : (typeof score === 'number' && score <= 3 ? 'MEDIA' : 'BAJA'),
-        dueDate: '2026-12-15',
-        photosBefore: override?.photoLabel
-          ? [{
-              id: `ph-b-${branch.code}-${item.id}`,
-              dataUrl: makeSamplePhotoSvg(override.photoLabel, override.observation || item.title, '#b91c1c', 'ANTES'),
-              caption: override.photoLabel,
-              takenAt: now
-            }]
-          : [],
-        updatedAt: now
-      }
-    }
-  }
-  return responses
-}
-
 export function createInitialSeedData(): { audits: Audit[]; actionItems: ActionItem[] } {
-  const configs: Array<{
-    id: string
-    folio: string
-    branchId: string
-    auditDate: string
-    status: Audit['status']
-    signed: boolean
-    overrides: Record<string, { score: 0 | 1 | 2 | 3 | 4 | 5 | 'NA'; observation?: string; photoLabel?: string }>
-    penalties?: Audit['appliedPenalties']
-    strengths: string[]
-    opportunities: string[]
-    resolveFirstN?: number
-    submitNextN?: number
-  }> = [
-    {
-      id: 'aud-mp-diego-202612',
-      folio: 'MP-2026-12-001',
-      branchId: 'br-diego',
-      auditDate: '2026-12-04',
-      status: 'SIGNED',
-      signed: true,
-      overrides: {
-        'im-19': { score: 2, observation: 'Residuo de grasa acumulada en campana trasera y rodillos de roladora.', photoLabel: 'Campana y Roladora' },
-        'im-22': { score: 0, observation: 'Empaques de mesa fría con humedad y residuos de queso.', photoLabel: 'Empaque Mesa Fría' },
-        'op-07': { score: 3, observation: 'Dos contenedores de pepperoni sin etiqueta de fecha PEPS.', photoLabel: 'Etiquetado PEPS' },
-        'ad-04': { score: 2, observation: 'Bitácora de temperaturas incompleta en turno vespertino.', photoLabel: 'Bitácora Incompleta' }
-      },
-      strengths: [
-        'Atención rápida y cordial en mostrador (< 5s).',
-        'Excelente cocción y presentación de pizzas en hora pico.'
-      ],
-      opportunities: [
-        'Reforzar programa de limpieza profunda en mesa fría y campanas.',
-        'Asegurar llenado diario de bitácoras de temperatura en ambos turnos.'
-      ],
-      resolveFirstN: 1,
-      submitNextN: 1
-    },
-    {
-      id: 'aud-mp-lafe-202612',
-      folio: 'MP-2026-12-002',
-      branchId: 'br-lafe',
-      auditDate: '2026-12-05',
-      status: 'SIGNED',
-      signed: true,
-      overrides: {
-        'im-07': { score: 0, observation: 'Dos focos fundidos en marquesina exterior izquierda.', photoLabel: 'Focos Exterior' },
-        'sv-03': { score: 3, observation: 'Entregas a domicilio promediaron 52 min en fin de semana.' }
-      },
-      strengths: [
-        'Cocina impecable y excelente control de gramaje.',
-        'Certificados y bitácoras 100% al día.'
-      ],
-      opportunities: [
-        'Sustituir luminarias exteriores fundidas antes del fin de semana.'
-      ],
-      resolveFirstN: 2
-    },
-    {
-      id: 'aud-mp-livas-202612',
-      folio: 'MP-2026-12-003',
-      branchId: 'br-livas',
-      auditDate: '2026-12-06',
-      status: 'SIGNED',
-      signed: true,
-      overrides: {
-        'im-23': { score: 2, observation: 'Parrilla inferior del refrigerador vertical requiere lavado profundo.', photoLabel: 'Refrigerador Vertical' },
-        'pr-04': { score: 3, observation: 'Variación de +18g de queso en pizza grande durante prueba.', photoLabel: 'Porcionado Queso' },
-        'op-12': { score: 0, observation: 'Báscula de línea sin batería, usando porcionado al tanteo.', photoLabel: 'Báscula Fuera de Servicio' }
-      },
-      strengths: [
-        'Excelente orden en barra de Food Court y uniforme completo.'
-      ],
-      opportunities: [
-        'Mantener básculas siempre calibradas y con baterías de repuesto.'
-      ],
-      resolveFirstN: 1,
-      submitNextN: 1
-    },
-    {
-      id: 'aud-mp-lindav-202612',
-      folio: 'MP-2026-12-004',
-      branchId: 'br-lindav',
-      auditDate: '2026-12-07',
-      status: 'SIGNED',
-      signed: true,
-      overrides: {
-        'im-16': { score: 0, observation: 'Sanitario de clientes sin limpieza reciente y olor fuerte.', photoLabel: 'Sanitario Clientes' },
-        'im-22': { score: 1, observation: 'Empaques de mesa fría rotos y acumulación de migajas.', photoLabel: 'Mesa Fría' },
-        'pr-01': { score: 2, observation: 'Lote de masa con más de 40 horas de fermentación.' },
-        'op-06': { score: 0, observation: 'Refrigerador de insumos registrando 7.5°C sin reporte a mantenimiento.', photoLabel: 'Termómetro 7.5°C' }
-      },
-      penalties: [
-        {
-          penaltyId: 'pen-09',
-          title: 'Refrigerador fuera de temperatura (>4°C) sin acción correctiva',
-          points: -10,
-          observation: 'Equipo a 7.5°C sin bitácora de reporte técnico.',
-          responsibleRole: 'GERENTE',
-          dueDate: '2026-12-09',
-          photosBefore: [{
-            id: 'ph-pen-lindav',
-            dataUrl: makeSamplePhotoSvg('Refrigerador 7.5°C', 'Fuera de rango permitido 0–4°C', '#991b1b', 'CRÍTICA'),
-            caption: 'Temperatura fuera de rango',
-            takenAt: '2026-12-07T14:20:00Z'
-          }]
-        },
-        {
-          penaltyId: 'pen-01',
-          title: 'Baño fuera de condiciones higiénicas aceptables',
-          points: -10,
-          observation: 'Requiere limpieza profunda y bitácora cada 2 horas.',
-          responsibleRole: 'GERENTE',
-          dueDate: '2026-12-08',
-          photosBefore: []
-        }
-      ],
-      strengths: [
-        'Personal completo y actitud positiva en atención.'
-      ],
-      opportunities: [
-        'Atención inmediata a refrigeración y sanitarios (escalamiento a Dirección).'
-      ],
-      resolveFirstN: 0
-    },
-    {
-      id: 'aud-mp-salinasv-202612',
-      folio: 'MP-2026-12-005',
-      branchId: 'br-salinasv',
-      auditDate: '2026-12-08',
-      status: 'SIGNED',
-      signed: true,
-      overrides: {
-        'im-14': { score: 4, observation: 'Retirar aviso impreso en hoja blanca de puerta de cocina.' }
-      },
-      strengths: [
-        'Sucursal modelo del periodo: 99%+ en ejecución operativa.',
-        '100% de bitácoras y capacitación al corriente.'
-      ],
-      opportunities: [
-        'Mantener comunicación oficial únicamente con material corporativo.'
-      ],
-      resolveFirstN: 1
-    },
-    {
-      id: 'aud-mp-santar-202612',
-      folio: 'MP-2026-12-006',
-      branchId: 'br-santar',
-      auditDate: '2026-12-09',
-      status: 'IN_PROGRESS',
-      signed: false,
-      overrides: {
-        'im-25': { score: 2, observation: 'Faltan trapos diferenciados por color en barra.' },
-        'op-05': { score: 3, observation: 'Contenedor de champiñón sin tapa hermética.' }
-      },
-      strengths: [
-        'Buena velocidad de despacho en Food Court.'
-      ],
-      opportunities: [
-        'Completar kit de trapos por código de colores y tapas herméticas.'
-      ]
-    }
-  ]
-
   const audits: Audit[] = []
   const allActionItems: ActionItem[] = []
 
-  for (const cfg of configs) {
-    const branch = MUTCHA_BRANCHES.find(b => b.id === cfg.branchId)!
-    const responses = buildResponses(branch, cfg.overrides)
-    const appliedPenalties = cfg.penalties ?? []
+  for (const cfg of EXCEL_MUTCHA_AUDITS) {
+    const branch = MUTCHA_BRANCHES.find(b => b.id === cfg.branchId)
+    if (!branch) continue
+
+    const responses: Record<string, AuditItemResponse> = {}
+    const timestamp = `${cfg.auditDate}T12:00:00Z`
+    let beforePhotoCount = 0
+
+    for (const area of MUTCHA_TEMPLATE.areas) {
+      for (const item of area.items) {
+        const raw = cfg.responses[item.id]
+        const override = cfg.actionOverrides[item.id]
+        const score = raw ? raw.score : 5
+        const isFinding = typeof score === 'number' && score < 5
+        const obs = raw?.observation || override?.correctiveAction || ''
+
+        const addBeforePhoto = isFinding && beforePhotoCount < 2
+        if (addBeforePhoto) beforePhotoCount += 1
+
+        responses[item.id] = {
+          itemId: item.id,
+          score,
+          observation: obs,
+          responsibleRole: override?.responsibleRole ?? raw?.responsibleRole ?? 'GERENTE',
+          urgency: override?.urgency ?? (typeof score === 'number' && score <= 1 ? 'ALTA' : (typeof score === 'number' && score <= 3 ? 'MEDIA' : 'BAJA')),
+          dueDate: override?.dueDate ?? raw?.dueDate ?? '2026-12-22',
+          photosBefore: addBeforePhoto
+            ? [{
+                id: `ph-b-${branch.code}-${item.id}`,
+                dataUrl: makeSamplePhotoSvg(
+                  item.subcategory,
+                  (obs || item.title).slice(0, 56),
+                  '#b91c1c',
+                  'ANTES'
+                ),
+                caption: obs || item.title,
+                takenAt: timestamp
+              }]
+            : [],
+          updatedAt: timestamp
+        }
+      }
+    }
+
+    const appliedPenalties: Audit['appliedPenalties'] = []
     const summary = calculateAuditSummary(MUTCHA_TEMPLATE, responses, appliedPenalties)
+
+    const topOpportunities = Object.values(cfg.actionOverrides)
+      .filter(a => a.correctiveAction)
+      .slice(0, 3)
+      .map(a => a.correctiveAction)
+
+    const topStrengths = summary.areaBreakdown
+      .filter(a => a.percentage >= 95)
+      .map(a => `${a.code}. ${a.name} al ${a.percentage.toFixed(0)}% de cumplimiento.`)
 
     const audit: Audit = {
       id: cfg.id,
@@ -540,61 +360,63 @@ export function createInitialSeedData(): { audits: Audit[]; actionItems: ActionI
         franchiseeName: branch.franchiseeName,
         managerName: branch.managerName
       },
-      auditorId: branch.assignedAuditorId,
-      auditorName: branch.assignedAuditorName,
+      auditorId: cfg.auditorId,
+      auditorName: cfg.auditorName,
       templateId: MUTCHA_TEMPLATE.id,
       templateVersion: MUTCHA_TEMPLATE.version,
-      templateSnapshot: structuredClone(MUTCHA_TEMPLATE),
-      status: cfg.status,
+      templateSnapshot: JSON.parse(JSON.stringify(MUTCHA_TEMPLATE)) as AuditTemplate,
+      status: 'SIGNED',
       responses,
       appliedPenalties,
-      strengths: cfg.strengths,
-      opportunities: cfg.opportunities,
+      strengths: topStrengths.length > 0 ? topStrengths : ['Ejecución estable en áreas clave de producto y servicio.'],
+      opportunities: topOpportunities.length > 0 ? topOpportunities : ['Dar seguimiento a los puntos menores a 5 en plan de acción.'],
       nextVisitDate: '2027-01-08',
-      managerSignature: cfg.signed
-        ? {
-            name: branch.managerName,
-            role: 'Gerente de Sucursal',
-            dataUrl: SAMPLE_SIGNATURE_SVG,
-            signedAt: `${cfg.auditDate}T13:15:00Z`
-          }
-        : undefined,
+      managerSignature: {
+        name: branch.managerName,
+        role: 'Gerente de Sucursal',
+        dataUrl: SAMPLE_SIGNATURE_SVG,
+        signedAt: `${cfg.auditDate}T13:15:00Z`
+      },
       summary,
       remediation: {
         totalItems: 0,
         resolvedItems: 0,
         submittedItems: 0,
-        percentage: 100,
-        status: 'COMPLETADO'
+        percentage: 0,
+        status: 'NADA'
       },
       createdAt: `${cfg.auditDate}T11:30:00Z`,
       updatedAt: `${cfg.auditDate}T13:20:00Z`
     }
 
     const items = syncActionItemsFromAudit(audit, [])
-    const resolveCount = cfg.resolveFirstN ?? 0
-    const submitCount = cfg.submitNextN ?? 0
 
-    items.forEach((item, idx) => {
-      if (idx < resolveCount) {
+    items.forEach((item) => {
+      const ov = cfg.actionOverrides[item.sourceId]
+      if (!ov) return
+      if (ov.correctiveAction) {
+        item.correctiveAction = ov.correctiveAction
+      }
+      item.responsibleRole = ov.responsibleRole
+      item.urgency = ov.urgency
+      if (ov.dueDate) {
+        item.dueDate = ov.dueDate
+      }
+      if (ov.resolved) {
         item.status = 'APPROVED'
-        item.resolvedAt = '2026-12-08T17:00:00Z'
-        item.managerNotes = 'Limpieza profunda y corrección realizada con equipo completo.'
-        item.auditorReviewNotes = 'Evidencia validada conforme a estándar.'
+        item.resolvedAt = `${ov.resolvedDate || cfg.auditDate}T17:00:00Z`
+        item.managerNotes = ov.notes || 'Corrección realizada y evidenciada por gerencia de sucursal.'
+        item.auditorReviewNotes = 'Subsanación validada en seguimiento operativo.'
         item.photosAfter = [{
           id: `ph-a-${item.id}`,
-          dataUrl: makeSamplePhotoSvg('Corrección Aplicada', item.itemTitle, '#047857', 'DESPUÉS'),
+          dataUrl: makeSamplePhotoSvg(
+            'Subsanado',
+            (ov.correctiveAction || item.itemTitle).slice(0, 56),
+            '#047857',
+            'DESPUÉS'
+          ),
           caption: 'Evidencia de corrección aprobada',
-          takenAt: '2026-12-08T16:30:00Z'
-        }]
-      } else if (idx < resolveCount + submitCount) {
-        item.status = 'SUBMITTED'
-        item.managerNotes = 'Se reemplazó y sanitizó el área; adjunto foto para validación.'
-        item.photosAfter = [{
-          id: `ph-a-${item.id}`,
-          dataUrl: makeSamplePhotoSvg('En Validación', item.itemTitle, '#1d4ed8', 'DESPUÉS'),
-          caption: 'Subida por gerente',
-          takenAt: '2026-12-09T10:15:00Z'
+          takenAt: `${ov.resolvedDate || cfg.auditDate}T16:30:00Z`
         }]
       }
     })

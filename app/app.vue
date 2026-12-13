@@ -3,6 +3,9 @@ const store = useAuditStore()
 
 onMounted(() => {
   store.hydrateFromStorage()
+  if (store.isAuthenticated) {
+    void store.initCloudSync()
+  }
 })
 </script>
 

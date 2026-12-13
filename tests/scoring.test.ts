@@ -96,17 +96,30 @@ describe('Mutcha Pizza Scoring Engine', () => {
     expect(getHealthStatus(69.99)).toBe('CRITICA')
   })
 
-  it('calculates remediation summary for seeded audits', () => {
+  it('matches all 8 evaluated branches from Evaluacion_Operativa_MP_Diciembre.xlsx', () => {
     const { audits, actionItems } = createInitialSeedData()
-    expect(audits.length).toBeGreaterThanOrEqual(6)
+    expect(audits).toHaveLength(8)
 
-    const diegoItems = actionItems.filter(i => i.auditId === 'aud-mp-diego-202612')
-    const rem = calculateRemediationSummary(diegoItems)
-    expect(rem.totalItems).toBe(4)
-    expect(rem.resolvedItems).toBe(1)
-    expect(rem.submittedItems).toBe(1)
-    expect(rem.percentage).toBe(25)
-    expect(rem.status).toBe('PENDIENTE')
+    const expected: Array<{ branchId: string; pct: number; resolved: number }> = [
+      { branchId: 'br-diego', pct: 90.3, resolved: 0 },
+      { branchId: 'br-livas', pct: 89.8, resolved: 1 },
+      { branchId: 'br-rauls', pct: 88.3, resolved: 0 },
+      { branchId: 'br-marg', pct: 86.0, resolved: 6 },
+      { branchId: 'br-lindav', pct: 84.7, resolved: 0 },
+      { branchId: 'br-lafe', pct: 84.5, resolved: 0 },
+      { branchId: 'br-salinasv', pct: 82.8, resolved: 4 },
+      { branchId: 'br-santar', pct: 80.2, resolved: 7 }
+    ]
+
+    for (const row of expected) {
+      const audit = audits.find(a => a.branchId === row.branchId)
+      expect(audit, `Audit missing for ${row.branchId}`).toBeDefined()
+      expect(audit!.summary.finalPercentage).toBeCloseTo(row.pct, 1)
+
+      const items = actionItems.filter(i => i.auditId === audit!.id)
+      const rem = calculateRemediationSummary(items)
+      expect(rem.resolvedItems).toBe(row.resolved)
+    }
   })
 
   it('provides 3 isolated multi-tenant workspaces with valid scoring and action items', () => {

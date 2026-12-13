@@ -22,6 +22,7 @@ export default defineNuxtConfig({
       showDemoWorkspaces: false, // Café Nómada y Clínicas Aura Dental (ocultos sin borrar funcionalidad)
       showSuperAdminOption: true,
       defaultWorkspaceId: 'mutcha-pizza',
+      enableFirebaseStorage: false, // Activar en true al pasar a plan Blaze con Firebase Storage
       firebaseApiKey: '',
       firebaseAuthDomain: '',
       firebaseProjectId: '',
