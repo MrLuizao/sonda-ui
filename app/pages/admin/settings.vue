@@ -196,9 +196,25 @@ function toggleFeature(key: keyof OrganizationFeatures) {
               <h2 class="text-base font-medium text-[#111111]">Firebase Cloud (Auth · Firestore · Storage)</h2>
               <span
                 class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
-                :class="firebaseSync.isConfigured.value ? 'bg-[#10B981] text-white' : 'bg-[#F59E0B] text-[#111111]'"
+                :class="store.cloudStatus === 'connected'
+                  ? 'bg-[#10B981] text-white'
+                  : store.cloudStatus === 'error'
+                    ? 'bg-[#E11D48] text-white'
+                    : firebaseSync.isConfigured.value
+                      ? 'bg-[#F59E0B] text-[#111111]'
+                      : 'bg-[#F59E0B] text-[#111111]'"
               >
-                {{ firebaseSync.isConfigured.value ? `Conectado · ${firebaseSync.projectId.value}` : 'Sin credenciales .env' }}
+                {{
+                  store.cloudStatus === 'connected'
+                    ? `En vivo · ${firebaseSync.projectId.value}`
+                    : store.cloudStatus === 'syncing'
+                      ? 'Sincronizando...'
+                      : store.cloudStatus === 'error'
+                        ? `Error · ${store.cloudError || 'Sin permisos'}`
+                        : firebaseSync.isConfigured.value
+                          ? `Configurado · ${firebaseSync.projectId.value}`
+                          : 'Sin credenciales .env'
+                }}
               </span>
             </div>
             <p class="text-xs text-[#8C8C8C] mt-0.5">

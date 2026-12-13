@@ -7,11 +7,32 @@ definePageMeta({
 
 const store = useAuditStore()
 const router = useRouter()
+const runtimeConfig = useRuntimeConfig().public
 const { signInWithFirebaseAuth } = useFirebaseSync()
 
+const showTestingAccounts = computed(() => Boolean(runtimeConfig.showTestingAccounts))
+const selectedTestingUserId = ref<string | undefined>(undefined)
 const email = ref('')
-const password = ref('sonda-demo-2026')
+const password = ref('')
 const showPassword = ref(false)
+const isSubmitting = ref(false)
+const loginError = ref<string | null>(null)
+
+const testingAccountOptions = computed(() =>
+  store.selectableUsers.map(u => ({
+    label: `${ROLE_META[u.role].shortLabel} · ${u.name}`,
+    value: u.id
+  }))
+)
+
+watch(selectedTestingUserId, (userId) => {
+  if (!userId) return
+  const matched = store.selectableUsers.find(u => u.id === userId)
+  if (!matched) return
+  email.value = matched.email
+  password.value = 'Sonda2026!'
+  loginError.value = null
+})
 
 const previewSteps = [
   {
@@ -41,21 +62,27 @@ const demoHighlights = [
   { bold: 'Visibilidad total:', text: 'ranking, reincidencias y salud de toda tu cadena.' }
 ]
 
-async function enterAsUser(userId: string) {
-  const user = store.loginAsUser(userId)
-  if (!user) return
-  void store.initCloudSync()
-  router.push(getDefaultHomeForRole(user.role))
-}
-
 async function handleEmailSubmit() {
-  const targetEmail = email.value || store.users[0]?.email || ''
-  if (email.value && password.value) {
-    await signInWithFirebaseAuth(targetEmail, password.value)
+  loginError.value = null
+  const targetEmail = email.value.trim()
+  if (!targetEmail || !password.value) {
+    loginError.value = 'Ingresa tu correo y contraseña para continuar.'
+    return
   }
-  const user = store.loginWithEmail(targetEmail)
-  void store.initCloudSync()
-  router.push(getDefaultHomeForRole(user.role))
+
+  isSubmitting.value = true
+  try {
+    const res = await signInWithFirebaseAuth(targetEmail, password.value)
+    if (!res.ok) {
+      loginError.value = res.error || 'No se pudo iniciar sesión.'
+      return
+    }
+    const user = store.loginWithEmail(res.email || targetEmail)
+    void store.initCloudSync()
+    await router.push(getDefaultHomeForRole(user.role))
+  } finally {
+    isSubmitting.value = false
+  }
 }
 </script>
 
@@ -171,67 +198,84 @@ async function handleEmailSubmit() {
           <h1 class="text-[26px] sm:text-[30px] font-medium tracking-tight text-[#111111]">
             Accede a Sonda
           </h1>
-          <!-- <p class="text-xs text-[#8C8C8C]">
-            Workspace activo: <strong class="text-[#111111] font-medium">{{ store.organization.name }}</strong> · Elige un nivel para entrar
-          </p> -->
+          <p class="text-xs text-[#8C8C8C]">
+            Inicia sesión con tu cuenta corporativa de <strong class="text-[#111111] font-medium">{{ store.organization.name }}</strong>
+          </p>
         </div>
 
-        <!-- Savexa-Style Left-Text / Right-Icon Quick Level Buttons (5 RBAC Levels) -->
-        <div class="space-y-2.5">
-          <button v-for="u in store.selectableUsers" :key="u.id" type="button"
-            class="w-full h-12 px-4 rounded-xl border border-[#E5E3E3] hover:border-[#111111] hover:bg-[#FAF9F9] bg-white flex items-center justify-between gap-3 transition-all cursor-pointer group"
-            @click="enterAsUser(u.id)">
-            <div class="text-left min-w-0">
-              <p class="text-[11px] font-semibold tracking-wider uppercase text-[#111111] truncate">
-                {{ ROLE_META[u.role].shortLabel }}
-              </p>
-              <p class="text-[11px] text-[#8C8C8C] truncate leading-tight">
-                {{ u.name }}
-              </p>
-            </div>
-
-            <span
-              class="px-2.5 py-1 rounded-full text-[10px] font-semibold shrink-0 flex items-center gap-1 transition-colors"
-              :class="u.role === 'super_admin'
-                ? 'bg-[#FE6233] text-white'
-                : 'bg-[#F1F0F0] text-[#555555] group-hover:bg-[#111111] group-hover:text-white'">
-              <span>Entrar</span>
-              <UIcon name="i-lucide-arrow-right" class="w-3 h-3" />
+        <!-- Testing Quick-Fill Combo (controlled by nuxt.config.ts showTestingAccounts) -->
+        <div v-if="showTestingAccounts" class="p-3.5 rounded-2xl bg-[#F7F5F5] border border-[#ECEAEA] space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-[#555555] flex items-center gap-1.5">
+              <UIcon name="i-lucide-flask-conical" class="w-3.5 h-3.5 text-[#FE6233]" />
+              Cuentas de prueba (rellena los campos)
             </span>
-          </button>
+            <span class="text-[10px] font-mono text-[#8C8C8C]">Testing</span>
+          </div>
+          <USelect
+            v-model="selectedTestingUserId"
+            :items="testingAccountOptions"
+            value-key="value"
+            placeholder="Seleccionar usuario de prueba..."
+            size="md"
+            icon="i-lucide-user-check"
+            class="w-full"
+          />
         </div>
 
-        <!-- Hairline Divider -->
-        <div class="relative flex items-center py-1">
-          <div class="flex-1 border-t border-[#ECEAEA]" />
-          <span class="px-3 text-xs text-[#8C8C8C]">o con correo corporativo</span>
-          <div class="flex-1 border-t border-[#ECEAEA]" />
-        </div>
-
-        <!-- Email / Password Form -->
-        <form class="space-y-3" @submit.prevent="handleEmailSubmit">
-          <div>
-            <label for="login-email" class="sr-only">Correo electrónico</label>
-            <input id="login-email" v-model="email" type="email"
-              :placeholder="store.users[1]?.email || 'correo@empresa.mx'"
-              class="w-full h-11 px-4 rounded-xl border border-[#DCDCDC] bg-white text-sm text-[#111111] placeholder:text-[#9E9E9E] focus:outline-none focus:border-[#111111]">
+        <!-- Real Firebase Email / Password Form -->
+        <form class="space-y-3.5" @submit.prevent="handleEmailSubmit">
+          <div class="space-y-1">
+            <label for="login-email" class="block text-xs font-medium text-[#555555]">Correo electrónico</label>
+            <input
+              id="login-email"
+              v-model="email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="correo@mutchapizza.mx"
+              class="w-full h-11 px-4 rounded-xl border border-[#DCDCDC] bg-white text-sm text-[#111111] placeholder:text-[#9E9E9E] focus:outline-none focus:border-[#111111]"
+            >
           </div>
 
-          <div class="relative">
-            <label for="login-password" class="sr-only">Contraseña</label>
-            <input id="login-password" v-model="password" :type="showPassword ? 'text' : 'password'"
-              placeholder="Contraseña"
-              class="w-full h-11 pl-4 pr-11 rounded-xl border border-[#DCDCDC] bg-white text-sm text-[#111111] placeholder:text-[#9E9E9E] focus:outline-none focus:border-[#111111]">
-            <button type="button"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C8C8C] hover:text-[#111111] cursor-pointer"
-              aria-label="Mostrar u ocultar contraseña" @click="showPassword = !showPassword">
-              <UIcon :name="showPassword ? 'i-lucide-eye-off' : 'i-lucide-key-round'" class="w-4 h-4" />
-            </button>
+          <div class="space-y-1">
+            <label for="login-password" class="block text-xs font-medium text-[#555555]">Contraseña</label>
+            <div class="relative">
+              <input
+                id="login-password"
+                v-model="password"
+                :type="showPassword ? 'text' : 'password'"
+                required
+                autocomplete="current-password"
+                placeholder="Tu contraseña"
+                class="w-full h-11 pl-4 pr-11 rounded-xl border border-[#DCDCDC] bg-white text-sm text-[#111111] placeholder:text-[#9E9E9E] focus:outline-none focus:border-[#111111]"
+              >
+              <button
+                type="button"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-[#8C8C8C] hover:text-[#111111] cursor-pointer"
+                aria-label="Mostrar u ocultar contraseña"
+                @click="showPassword = !showPassword"
+              >
+                <UIcon :name="showPassword ? 'i-lucide-eye-off' : 'i-lucide-eye'" class="w-4 h-4" />
+              </button>
+            </div>
           </div>
 
-          <button type="submit"
-            class="w-full h-12 rounded-xl bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold tracking-widest uppercase transition-colors cursor-pointer">
-            Iniciar sesión
+          <div
+            v-if="loginError"
+            class="rounded-xl px-3.5 py-2.5 bg-[#FFF1F2] dark:bg-[#E11D48]/15 border border-[#E11D48]/30 text-xs font-medium text-[#E11D48] flex items-center gap-2"
+          >
+            <UIcon name="i-lucide-alert-circle" class="w-4 h-4 shrink-0" />
+            <span>{{ loginError }}</span>
+          </div>
+
+          <button
+            type="submit"
+            :disabled="isSubmitting"
+            class="w-full h-12 rounded-xl bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold tracking-widest uppercase flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+          >
+            <UIcon v-if="isSubmitting" name="i-lucide-loader-2" class="w-4 h-4 animate-spin" />
+            <span>{{ isSubmitting ? 'Verificando...' : 'Iniciar sesión' }}</span>
           </button>
         </form>
       </div>

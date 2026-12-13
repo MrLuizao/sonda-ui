@@ -167,6 +167,10 @@ export const useAuditStore = defineStore('audit', {
     hydrateFromStorage() {
       if (this.hydrated || !import.meta.client) return
       try {
+        const sessionCookie = useCookie<string | null>('sonda_session')
+        if (sessionCookie.value) {
+          this.isAuthenticated = true
+        }
         const raw = localStorage.getItem(STORAGE_KEY)
         if (raw) {
           const parsed = JSON.parse(raw) as PersistedMultiWorkspaceState
@@ -355,9 +359,34 @@ export const useAuditStore = defineStore('audit', {
       const sessionCookie = useCookie<string | null>('sonda_session')
       sessionCookie.value = null
       if (import.meta.client) {
-        useFirebaseSync().stopCloudSubscriptions()
+        const fbSync = useFirebaseSync()
+        fbSync.stopCloudSubscriptions()
+        void fbSync.signOutFromFirebaseAuth()
       }
       this.cloudStatus = 'idle'
+      this.persistToStorage()
+    },
+
+    applyCloudSnapshot(data: Partial<WorkspaceDataset>) {
+      if (data.organization) {
+        this.organization = deepClone(data.organization)
+      }
+      if (Array.isArray(data.branches)) {
+        this.branches = deepClone(data.branches).sort((a, b) => a.name.localeCompare(b.name))
+      }
+      if (Array.isArray(data.templates) && data.templates.length > 0) {
+        this.templates = deepClone(data.templates)
+      }
+      if (Array.isArray(data.users) && data.users.length > 0) {
+        this.users = deepClone(data.users)
+      }
+      if (Array.isArray(data.audits)) {
+        this.audits = deepClone(data.audits).sort((a, b) => b.auditDate.localeCompare(a.auditDate))
+      }
+      if (Array.isArray(data.actionItems)) {
+        const validAuditIds = new Set(this.audits.map(a => a.id))
+        this.actionItems = deepClone(data.actionItems).filter(i => validAuditIds.has(i.auditId))
+      }
       this.persistToStorage()
     },
 
@@ -398,17 +427,15 @@ export const useAuditStore = defineStore('audit', {
       }
 
       // Live real-time listeners (onSnapshot)
-      fbSync.subscribeToOrganizationCloud(orgId, {
+      await fbSync.subscribeToOrganizationCloud(orgId, {
         onOrganization: (org) => {
           this.organization = deepClone(org)
           this.lastCloudSyncAt = new Date().toISOString()
           this.persistToStorage()
         },
         onBranches: (branches) => {
-          if (branches.length > 0) {
-            this.branches = deepClone(branches).sort((a, b) => a.name.localeCompare(b.name))
-            this.persistToStorage()
-          }
+          this.branches = deepClone(branches).sort((a, b) => a.name.localeCompare(b.name))
+          this.persistToStorage()
         },
         onTemplates: (templates) => {
           if (templates.length > 0) {
@@ -423,11 +450,11 @@ export const useAuditStore = defineStore('audit', {
           }
         },
         onAudits: (audits) => {
-          if (audits.length > 0) {
-            this.audits = deepClone(audits).sort((a, b) => b.auditDate.localeCompare(a.auditDate))
-            this.lastCloudSyncAt = new Date().toISOString()
-            this.persistToStorage()
-          }
+          this.audits = deepClone(audits).sort((a, b) => b.auditDate.localeCompare(a.auditDate))
+          const validAuditIds = new Set(this.audits.map(a => a.id))
+          this.actionItems = this.actionItems.filter(i => validAuditIds.has(i.auditId))
+          this.lastCloudSyncAt = new Date().toISOString()
+          this.persistToStorage()
         },
         onError: (err) => {
           this.cloudStatus = 'error'
@@ -437,7 +464,7 @@ export const useAuditStore = defineStore('audit', {
     },
 
     _scheduleCloudAuditWrite(auditId: string) {
-      if (!import.meta.client || this.isOfflineSimulated) return
+      if (!import.meta.client) return
       const fbSync = useFirebaseSync()
       if (!fbSync.isConfigured.value) return
 
@@ -453,6 +480,7 @@ export const useAuditStore = defineStore('audit', {
           .then(() => {
             this.cloudStatus = 'connected'
             this.lastCloudSyncAt = new Date().toISOString()
+            if (this.pendingSyncCount > 0) this.pendingSyncCount -= 1
           })
           .catch(() => {
             // Firestore persistentLocalCache queues offline writes automatically
@@ -463,6 +491,9 @@ export const useAuditStore = defineStore('audit', {
 
     toggleOfflineSimulation() {
       this.isOfflineSimulated = !this.isOfflineSimulated
+      if (import.meta.client) {
+        void useFirebaseSync().setFirestoreNetworkEnabled(!this.isOfflineSimulated)
+      }
       if (!this.isOfflineSimulated) {
         this.pendingSyncCount = 0
       }
@@ -653,6 +684,41 @@ export const useAuditStore = defineStore('audit', {
       this._scheduleCloudAuditWrite(audit.id)
     },
 
+    updateAuditMeta(
+      auditId: string,
+      patch: { auditDate?: string; period?: string; visitType?: VisitType; auditorId?: string }
+    ) {
+      const audit = this.audits.find(a => a.id === auditId)
+      if (!audit) return
+      if (patch.auditDate) audit.auditDate = patch.auditDate
+      if (patch.period) audit.period = patch.period
+      if (patch.visitType) audit.visitType = patch.visitType
+      if (patch.auditorId) {
+        const auditor = this.users.find(u => u.id === patch.auditorId)
+        if (auditor) {
+          audit.auditorId = auditor.id
+          audit.auditorName = auditor.name
+        }
+      }
+      audit.updatedAt = new Date().toISOString()
+      this.persistToStorage()
+      this._scheduleCloudAuditWrite(audit.id)
+    },
+
+    deleteAudit(auditId: string) {
+      const existingTimer = pendingAuditTimers.get(auditId)
+      if (existingTimer) {
+        clearTimeout(existingTimer)
+        pendingAuditTimers.delete(auditId)
+      }
+      this.audits = this.audits.filter(a => a.id !== auditId)
+      this.actionItems = this.actionItems.filter(i => i.auditId !== auditId)
+      this.persistToStorage()
+      if (import.meta.client) {
+        void useFirebaseSync().deleteAuditFromCloud(this.organization.id, auditId).catch(() => {})
+      }
+    },
+
     saveManagerSignature(auditId: string, signature: DigitalSignature) {
       const audit = this.audits.find(a => a.id === auditId)
       if (!audit) return
@@ -678,7 +744,7 @@ export const useAuditStore = defineStore('audit', {
         audit.remediation = calculateRemediationSummary(this.getActionItemsByAudit(audit.id))
       }
       this.persistToStorage()
-      if (import.meta.client && !this.isOfflineSimulated) {
+      if (import.meta.client) {
         void useFirebaseSync().saveActionItemToCloud(this.organization.id, item, audit).catch(() => {})
       }
     },
@@ -700,7 +766,7 @@ export const useAuditStore = defineStore('audit', {
         audit.remediation = calculateRemediationSummary(this.getActionItemsByAudit(audit.id))
       }
       this.persistToStorage()
-      if (import.meta.client && !this.isOfflineSimulated) {
+      if (import.meta.client) {
         void useFirebaseSync().saveActionItemToCloud(this.organization.id, item, audit).catch(() => {})
       }
     },
@@ -713,7 +779,7 @@ export const useAuditStore = defineStore('audit', {
       }
       this.branches.push(newBranch)
       this.persistToStorage()
-      if (import.meta.client && !this.isOfflineSimulated) {
+      if (import.meta.client) {
         void useFirebaseSync().saveBranchToCloud(this.organization.id, newBranch).catch(() => {})
       }
       return newBranch
@@ -724,8 +790,16 @@ export const useAuditStore = defineStore('audit', {
       if (!target) return
       Object.assign(target, patch)
       this.persistToStorage()
-      if (import.meta.client && !this.isOfflineSimulated) {
+      if (import.meta.client) {
         void useFirebaseSync().saveBranchToCloud(this.organization.id, target).catch(() => {})
+      }
+    },
+
+    deleteBranch(branchId: string) {
+      this.branches = this.branches.filter(b => b.id !== branchId)
+      this.persistToStorage()
+      if (import.meta.client) {
+        void useFirebaseSync().deleteBranchFromCloud(this.organization.id, branchId).catch(() => {})
       }
     },
 
@@ -737,10 +811,31 @@ export const useAuditStore = defineStore('audit', {
       }
       this.users.push(created)
       this.persistToStorage()
-      if (import.meta.client && !this.isOfflineSimulated) {
+      if (import.meta.client) {
         void useFirebaseSync().saveUserToCloud(this.organization.id, created).catch(() => {})
       }
       return created
+    },
+
+    updateUser(userId: string, patch: Partial<Omit<AppUser, 'id' | 'orgId'>>) {
+      const target = this.users.find(u => u.id === userId)
+      if (!target) return
+      Object.assign(target, patch)
+      this.persistToStorage()
+      if (import.meta.client) {
+        void useFirebaseSync().saveUserToCloud(this.organization.id, target).catch(() => {})
+      }
+    },
+
+    deleteUser(userId: string): boolean {
+      if (userId === this.currentUserId) return false
+      if (this.users.length <= 1) return false
+      this.users = this.users.filter(u => u.id !== userId)
+      this.persistToStorage()
+      if (import.meta.client) {
+        void useFirebaseSync().deleteUserFromCloud(this.organization.id, userId).catch(() => {})
+      }
+      return true
     },
 
     saveTemplate(updatedTemplate: AuditTemplate) {
@@ -756,7 +851,7 @@ export const useAuditStore = defineStore('audit', {
         this.templates.push(next)
       }
       this.persistToStorage()
-      if (import.meta.client && !this.isOfflineSimulated) {
+      if (import.meta.client) {
         void useFirebaseSync().saveTemplateToCloud(this.organization.id, next).catch(() => {})
       }
     },
@@ -789,7 +884,7 @@ export const useAuditStore = defineStore('audit', {
         )
       }
       this.persistToStorage()
-      if (import.meta.client && !this.isOfflineSimulated) {
+      if (import.meta.client) {
         void useFirebaseSync().saveOrganizationToCloud(this.organization, this.activeWorkspaceId).catch(() => {})
       }
     },

@@ -21,6 +21,7 @@ export default defineNuxtConfig({
       showInternalWorkspaces: true, // Mutcha Pizza
       showDemoWorkspaces: false, // Café Nómada y Clínicas Aura Dental (ocultos sin borrar funcionalidad)
       showSuperAdminOption: true,
+      showTestingAccounts: true, // Combo de cuentas rápidas en /login para testing (poner en false en producción final)
       defaultWorkspaceId: 'mutcha-pizza',
       enableFirebaseStorage: false, // Activar en true al pasar a plan Blaze con Firebase Storage
       firebaseApiKey: '',

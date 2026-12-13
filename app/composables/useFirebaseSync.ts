@@ -1,8 +1,13 @@
 import {
   collection,
+  deleteDoc,
+  disableNetwork,
   doc,
+  enableNetwork,
   getDoc,
+  getDocFromServer,
   getDocs,
+  getDocsFromServer,
   onSnapshot,
   setDoc,
   writeBatch,
@@ -15,7 +20,8 @@ import {
 } from 'firebase/storage'
 import {
   signInAnonymously,
-  signInWithEmailAndPassword
+  signInWithEmailAndPassword,
+  signOut
 } from 'firebase/auth'
 import type {
   ActionItem,
@@ -26,7 +32,7 @@ import type {
   Organization
 } from '~~/shared/types/audit'
 import type { WorkspaceDataset } from '~~/shared/data/workspaces'
-import type { FirebaseClientContext } from '~/plugins/firebase.client'
+import { getFirebaseClient, type FirebaseClientContext } from '~/plugins/firebase.client'
 
 function stripUndefined<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
@@ -35,10 +41,8 @@ function stripUndefined<T>(value: T): T {
 let activeUnsubscribers: Unsubscribe[] = []
 
 export function useFirebaseSync() {
-  const nuxtApp = useNuxtApp()
-  const runtimeConfig = useRuntimeConfig().public
   const fb = computed<FirebaseClientContext | null>(() =>
-    import.meta.client ? (nuxtApp.$firebase as FirebaseClientContext | null) : null
+    import.meta.client ? getFirebaseClient() : null
   )
 
   const isSyncing = ref(false)
@@ -46,13 +50,27 @@ export function useFirebaseSync() {
   const syncError = ref<string | null>(null)
 
   const isConfigured = computed(() => Boolean(fb.value?.isConfigured))
-  const isStorageEnabled = computed(() => Boolean(fb.value?.storage && runtimeConfig.enableFirebaseStorage))
+  const isStorageEnabled = computed(() => Boolean(fb.value?.storage && fb.value?.enableStorage))
   const projectId = computed(() => fb.value?.projectId || '')
+
+  async function setFirestoreNetworkEnabled(enabled: boolean) {
+    if (!fb.value?.db) return
+    try {
+      if (enabled) {
+        await enableNetwork(fb.value.db)
+      } else {
+        await disableNetwork(fb.value.db)
+      }
+    } catch {
+      // Ignore network toggle errors
+    }
+  }
 
   async function ensureFirebaseSession(): Promise<{ ok: boolean; uid?: string; error?: string }> {
     if (!fb.value?.auth) {
       return { ok: false, error: 'Firebase Auth no está inicializado.' }
     }
+    await fb.value.auth.authStateReady()
     if (fb.value.auth.currentUser) {
       return { ok: true, uid: fb.value.auth.currentUser.uid }
     }
@@ -151,23 +169,44 @@ export function useFirebaseSync() {
     syncError.value = null
     try {
       const db = fb.value.db
-      const orgSnap = await getDoc(doc(db, 'organizations', orgId))
+      const fetchDoc = async (ref: ReturnType<typeof doc>) => {
+        try {
+          return await getDocFromServer(ref)
+        } catch (err: any) {
+          if (err?.code === 'unavailable' || !navigator.onLine) {
+            return await getDoc(ref)
+          }
+          throw err
+        }
+      }
+      const fetchCol = async (ref: ReturnType<typeof collection>) => {
+        try {
+          return await getDocsFromServer(ref)
+        } catch (err: any) {
+          if (err?.code === 'unavailable' || !navigator.onLine) {
+            return await getDocs(ref)
+          }
+          throw err
+        }
+      }
+
+      const orgSnap = await fetchDoc(doc(db, 'organizations', orgId))
       if (!orgSnap.exists()) {
         return { ok: false, exists: false, error: 'Aún no hay datos guardados en Firestore para esta organización.' }
       }
 
       const [branchesSnap, templatesSnap, usersSnap, auditsSnap] = await Promise.all([
-        getDocs(collection(db, 'organizations', orgId, 'branches')),
-        getDocs(collection(db, 'organizations', orgId, 'templates')),
-        getDocs(collection(db, 'organizations', orgId, 'users')),
-        getDocs(collection(db, 'organizations', orgId, 'audits'))
+        fetchCol(collection(db, 'organizations', orgId, 'branches')),
+        fetchCol(collection(db, 'organizations', orgId, 'templates')),
+        fetchCol(collection(db, 'organizations', orgId, 'users')),
+        fetchCol(collection(db, 'organizations', orgId, 'audits'))
       ])
 
       const audits = auditsSnap.docs.map(d => d.data() as Audit)
       const actionItems: ActionItem[] = []
       await Promise.all(
         audits.map(async (audit) => {
-          const itemsSnap = await getDocs(collection(db, 'organizations', orgId, 'audits', audit.id, 'actionItems'))
+          const itemsSnap = await fetchCol(collection(db, 'organizations', orgId, 'audits', audit.id, 'actionItems'))
           itemsSnap.docs.forEach(d => actionItems.push(d.data() as ActionItem))
         })
       )
@@ -268,6 +307,37 @@ export function useFirebaseSync() {
     lastSyncAt.value = new Date().toISOString()
   }
 
+  async function deleteAuditFromCloud(orgId: string, auditId: string) {
+    if (!fb.value?.db) return
+    const session = await ensureFirebaseSession()
+    if (!session.ok) return
+    const db = fb.value.db
+    const itemsSnap = await getDocs(collection(db, 'organizations', orgId, 'audits', auditId, 'actionItems'))
+    const batch = writeBatch(db)
+    for (const itemDoc of itemsSnap.docs) {
+      batch.delete(itemDoc.ref)
+    }
+    batch.delete(doc(db, 'organizations', orgId, 'audits', auditId))
+    await batch.commit()
+    lastSyncAt.value = new Date().toISOString()
+  }
+
+  async function deleteBranchFromCloud(orgId: string, branchId: string) {
+    if (!fb.value?.db) return
+    const session = await ensureFirebaseSession()
+    if (!session.ok) return
+    await deleteDoc(doc(fb.value.db, 'organizations', orgId, 'branches', branchId))
+    lastSyncAt.value = new Date().toISOString()
+  }
+
+  async function deleteUserFromCloud(orgId: string, userId: string) {
+    if (!fb.value?.db) return
+    const session = await ensureFirebaseSession()
+    if (!session.ok) return
+    await deleteDoc(doc(fb.value.db, 'organizations', orgId, 'users', userId))
+    lastSyncAt.value = new Date().toISOString()
+  }
+
   function stopCloudSubscriptions() {
     for (const unsub of activeUnsubscribers) {
       try {
@@ -279,7 +349,7 @@ export function useFirebaseSync() {
     activeUnsubscribers = []
   }
 
-  function subscribeToOrganizationCloud(
+  async function subscribeToOrganizationCloud(
     orgId: string,
     handlers: {
       onOrganization?: (org: Organization) => void
@@ -292,6 +362,11 @@ export function useFirebaseSync() {
   ) {
     stopCloudSubscriptions()
     if (!fb.value?.db) return
+    const session = await ensureFirebaseSession()
+    if (!session.ok) {
+      handlers.onError?.(new Error(session.error || 'No se pudo autenticar para escuchar cambios en vivo.'))
+      return
+    }
     const db = fb.value.db
 
     activeUnsubscribers.push(
@@ -307,7 +382,7 @@ export function useFirebaseSync() {
       onSnapshot(
         collection(db, 'organizations', orgId, 'branches'),
         (snap) => {
-          if (!snap.empty && handlers.onBranches) {
+          if (handlers.onBranches) {
             handlers.onBranches(snap.docs.map(d => d.data() as Branch))
           }
         },
@@ -325,7 +400,7 @@ export function useFirebaseSync() {
       onSnapshot(
         collection(db, 'organizations', orgId, 'users'),
         (snap) => {
-          if (!snap.empty && handlers.onUsers) {
+          if (handlers.onUsers) {
             handlers.onUsers(snap.docs.map(d => d.data() as AppUser))
           }
         },
@@ -334,7 +409,7 @@ export function useFirebaseSync() {
       onSnapshot(
         collection(db, 'organizations', orgId, 'audits'),
         (snap) => {
-          if (!snap.empty && handlers.onAudits) {
+          if (handlers.onAudits) {
             handlers.onAudits(snap.docs.map(d => d.data() as Audit))
           }
         },
@@ -359,13 +434,37 @@ export function useFirebaseSync() {
     }
   }
 
-  async function signInWithFirebaseAuth(email: string, password: string): Promise<boolean> {
-    if (!fb.value?.auth) return false
+  async function signInWithFirebaseAuth(
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; email?: string; error?: string }> {
+    if (!fb.value?.auth) {
+      return { ok: false, error: 'Firebase Auth no está configurado en este entorno.' }
+    }
     try {
-      await signInWithEmailAndPassword(fb.value.auth, email, password)
-      return true
+      const cred = await signInWithEmailAndPassword(fb.value.auth, email.trim(), password)
+      return { ok: true, email: cred.user.email || email.trim() }
+    } catch (err: any) {
+      const code = String(err?.code || '')
+      if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/user-not-found') {
+        return { ok: false, error: 'Correo o contraseña incorrectos.' }
+      }
+      if (code === 'auth/invalid-email') {
+        return { ok: false, error: 'Ingresa un correo electrónico válido.' }
+      }
+      if (code === 'auth/too-many-requests') {
+        return { ok: false, error: 'Demasiados intentos. Espera unos minutos e intenta de nuevo.' }
+      }
+      return { ok: false, error: err?.message || 'No se pudo iniciar sesión en Firebase.' }
+    }
+  }
+
+  async function signOutFromFirebaseAuth() {
+    if (!fb.value?.auth) return
+    try {
+      await signOut(fb.value.auth)
     } catch {
-      return false
+      // Ignore signout errors
     }
   }
 
@@ -376,6 +475,7 @@ export function useFirebaseSync() {
     isSyncing,
     lastSyncAt,
     syncError,
+    setFirestoreNetworkEnabled,
     ensureFirebaseSession,
     syncWorkspaceToCloud,
     loadWorkspaceFromCloud,
@@ -385,9 +485,13 @@ export function useFirebaseSync() {
     saveTemplateToCloud,
     saveAuditAndItemsToCloud,
     saveActionItemToCloud,
+    deleteAuditFromCloud,
+    deleteBranchFromCloud,
+    deleteUserFromCloud,
     subscribeToOrganizationCloud,
     stopCloudSubscriptions,
     uploadPhotoToStorage,
-    signInWithFirebaseAuth
+    signInWithFirebaseAuth,
+    signOutFromFirebaseAuth
   }
 }

@@ -13,11 +13,22 @@ import { getAnalytics, isSupported as isAnalyticsSupported, type Analytics } fro
 export interface FirebaseClientContext {
   isConfigured: boolean
   projectId: string
+  enableStorage: boolean
   app: FirebaseApp | null
   auth: Auth | null
   db: Firestore | null
   storage: FirebaseStorage | null
   analytics: Analytics | null
+}
+
+const GLOBAL_KEY = '__sondaFirebaseClient'
+
+function setCachedFirebaseClient(ctx: FirebaseClientContext) {
+  ;(globalThis as Record<string, unknown>)[GLOBAL_KEY] = ctx
+}
+
+export function getFirebaseClient(): FirebaseClientContext | null {
+  return ((globalThis as Record<string, unknown>)[GLOBAL_KEY] as FirebaseClientContext | undefined) ?? null
 }
 
 export default defineNuxtPlugin(async () => {
@@ -34,19 +45,23 @@ export default defineNuxtPlugin(async () => {
   }
 
   const isConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId)
+  const enableStorage = Boolean(config.enableFirebaseStorage)
 
   if (!isConfigured) {
+    const emptyCtx: FirebaseClientContext = {
+      isConfigured: false,
+      projectId: '',
+      enableStorage: false,
+      app: null,
+      auth: null,
+      db: null,
+      storage: null,
+      analytics: null
+    }
+    setCachedFirebaseClient(emptyCtx)
     return {
       provide: {
-        firebase: {
-          isConfigured: false,
-          projectId: '',
-          app: null,
-          auth: null,
-          db: null,
-          storage: null,
-          analytics: null
-        } satisfies FirebaseClientContext
+        firebase: emptyCtx
       }
     }
   }
@@ -80,17 +95,21 @@ export default defineNuxtPlugin(async () => {
     analytics = null
   }
 
+  const ctx: FirebaseClientContext = {
+    isConfigured: true,
+    projectId: firebaseConfig.projectId,
+    enableStorage,
+    app,
+    auth,
+    db,
+    storage,
+    analytics
+  }
+  setCachedFirebaseClient(ctx)
+
   return {
     provide: {
-      firebase: {
-        isConfigured: true,
-        projectId: firebaseConfig.projectId,
-        app,
-        auth,
-        db,
-        storage,
-        analytics
-      } satisfies FirebaseClientContext
+      firebase: ctx
     }
   }
 })

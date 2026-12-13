@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import type { BranchOwnership, BranchType } from '~~/shared/types/audit'
+import type { Branch, BranchOwnership, BranchType } from '~~/shared/types/audit'
 
 const store = useAuditStore()
 const { isLoading } = useViewReady()
 const searchQuery = ref('')
 const showCreateModal = ref(false)
+const editingBranchId = ref<string | null>(null)
+const branchToDelete = ref<Branch | null>(null)
+const showDeleteModal = ref(false)
 
 const auditors = computed(() => store.users.filter(u => u.role === 'auditor'))
 
@@ -52,10 +55,36 @@ const filtered = computed(() => {
 const pagination = usePagination(filtered, 5)
 watch(searchQuery, () => pagination.resetPage())
 
-function handleCreate() {
+function openCreateModal() {
+  editingBranchId.value = null
+  form.name = ''
+  form.code = ''
+  form.city = ''
+  form.type = 'CON_COMEDOR'
+  form.ownership = 'FRANQUICIA'
+  form.franchiseeName = ''
+  form.managerName = ''
+  form.assignedAuditorId = auditors.value[0]?.id ?? ''
+  showCreateModal.value = true
+}
+
+function openEditModal(branch: Branch) {
+  editingBranchId.value = branch.id
+  form.name = branch.name
+  form.code = branch.code
+  form.city = branch.city
+  form.type = branch.type
+  form.ownership = branch.ownership
+  form.franchiseeName = branch.franchiseeName
+  form.managerName = branch.managerName
+  form.assignedAuditorId = branch.assignedAuditorId
+  showCreateModal.value = true
+}
+
+function handleSaveBranch() {
   if (!form.name.trim()) return
   const auditor = auditors.value.find(a => a.id === form.assignedAuditorId)
-  store.addBranch({
+  const payload = {
     name: form.name.trim(),
     code: form.code.trim() || form.name.trim().slice(0, 6),
     city: form.city.trim() || 'Monterrey',
@@ -64,15 +93,32 @@ function handleCreate() {
     franchiseeName: form.franchiseeName.trim() || 'Corporativo Mutcha',
     managerName: form.managerName.trim() || 'Por asignar',
     assignedAuditorId: auditor?.id ?? 'usr-aud-erika',
-    assignedAuditorName: auditor?.name ?? 'Erika Morales',
-    active: true
-  })
-  form.name = ''
-  form.code = ''
-  form.city = ''
-  form.franchiseeName = ''
-  form.managerName = ''
+    assignedAuditorName: auditor?.name ?? 'Erika (Supervisora)'
+  }
+
+  if (editingBranchId.value) {
+    store.updateBranch(editingBranchId.value, payload)
+  } else {
+    store.addBranch({ ...payload, active: true })
+  }
+
+  editingBranchId.value = null
   showCreateModal.value = false
+}
+
+function promptDeleteBranch(branch: Branch) {
+  branchToDelete.value = branch
+  showDeleteModal.value = true
+}
+
+function confirmDeleteBranch() {
+  if (!branchToDelete.value) return
+  store.deleteBranch(branchToDelete.value.id)
+  branchToDelete.value = null
+}
+
+function countBranchAudits(branchId: string): number {
+  return store.audits.filter(a => a.branchId === branchId).length
 }
 </script>
 
@@ -91,7 +137,7 @@ function handleCreate() {
       <button
         type="button"
         class="h-11 px-5 rounded-full bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
-        @click="showCreateModal = true"
+        @click="openCreateModal"
       >
         <UIcon name="i-lucide-plus" class="w-4 h-4" />
         <span>Agregar sucursal</span>
@@ -145,6 +191,25 @@ function handleCreate() {
               <p class="text-[#555555] truncate">{{ b.assignedAuditorName }}</p>
             </div>
           </div>
+
+          <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-[#F3F1F1]">
+            <button
+              type="button"
+              class="h-8 px-3 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              @click="openEditModal(b)"
+            >
+              <UIcon name="i-lucide-pencil" class="w-3.5 h-3.5" />
+              <span>Editar</span>
+            </button>
+            <button
+              type="button"
+              class="h-8 px-3 rounded-full bg-[#F5F4F4] hover:bg-[#E11D48] hover:text-white text-[#E11D48] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              @click="promptDeleteBranch(b)"
+            >
+              <UIcon name="i-lucide-trash-2" class="w-3.5 h-3.5" />
+              <span>Eliminar</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -158,7 +223,8 @@ function handleCreate() {
               <th class="py-3.5 px-4">Tipo</th>
               <th class="py-3.5 px-4">Modelo</th>
               <th class="py-3.5 px-4">Franquiciatario / Gerente</th>
-              <th class="py-3.5 px-5">Auditor asignado</th>
+              <th class="py-3.5 px-4">Auditor asignado</th>
+              <th class="py-3.5 px-5 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#F3F1F1] text-[13px]">
@@ -180,7 +246,29 @@ function handleCreate() {
                 <p class="font-medium text-[#111111]">{{ b.franchiseeName }}</p>
                 <p class="text-[#8C8C8C]">{{ b.managerName }}</p>
               </td>
-              <td class="py-3.5 px-5 text-xs text-[#555555]">{{ b.assignedAuditorName }}</td>
+              <td class="py-3.5 px-4 text-xs text-[#555555]">{{ b.assignedAuditorName }}</td>
+              <td class="py-3.5 px-5 text-right">
+                <div class="inline-flex items-center gap-1">
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-full hover:bg-[#F1F0F0] text-[#555555] hover:text-[#111111] inline-flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Editar sucursal"
+                    title="Editar sucursal"
+                    @click="openEditModal(b)"
+                  >
+                    <UIcon name="i-lucide-pencil" class="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-full hover:bg-[#FFF1F2] dark:hover:bg-[#E11D48]/15 text-[#8C8C8C] hover:text-[#E11D48] inline-flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Eliminar sucursal"
+                    title="Eliminar sucursal"
+                    @click="promptDeleteBranch(b)"
+                  >
+                    <UIcon name="i-lucide-trash-2" class="w-4 h-4" />
+                  </button>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -195,10 +283,14 @@ function handleCreate() {
       />
     </div>
 
-    <!-- Modal Create Branch (Nuxt UI) -->
-    <UModal v-model:open="showCreateModal" title="Nueva Sucursal" description="Registra una nueva unidad operativa en tu workspace.">
+    <!-- Modal Create / Edit Branch (Nuxt UI) -->
+    <UModal
+      v-model:open="showCreateModal"
+      :title="editingBranchId ? 'Editar Sucursal' : 'Nueva Sucursal'"
+      :description="editingBranchId ? 'Actualiza los datos operativos de esta unidad.' : 'Registra una nueva unidad operativa en tu workspace.'"
+    >
       <template #body>
-        <form id="create-branch-form" class="space-y-4" @submit.prevent="handleCreate">
+        <form id="create-branch-form" class="space-y-4" @submit.prevent="handleSaveBranch">
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <UFormField label="Nombre" required class="sm:col-span-2">
               <UInput v-model="form.name" required placeholder="Ej. Apodaca Centro" size="md" class="w-full" />
@@ -240,9 +332,25 @@ function handleCreate() {
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <UButton color="neutral" variant="soft" label="Cancelar" @click="showCreateModal = false" />
-          <UButton type="submit" form="create-branch-form" color="primary" class="font-bold !text-white" label="Guardar sucursal" />
+          <UButton
+            type="submit"
+            form="create-branch-form"
+            color="primary"
+            class="font-bold !text-white"
+            :label="editingBranchId ? 'Guardar cambios' : 'Guardar sucursal'"
+          />
         </div>
       </template>
     </UModal>
+
+    <CommonConfirmDeleteModal
+      v-model:open="showDeleteModal"
+      title="Eliminar sucursal"
+      :description="branchToDelete
+        ? `Se eliminará la sucursal ${branchToDelete.name} (${branchToDelete.city}) del catálogo en Firestore.${countBranchAudits(branchToDelete.id) > 0 ? ` Nota: tiene ${countBranchAudits(branchToDelete.id)} auditoría(s) registradas.` : ''}`
+        : ''"
+      confirm-label="Eliminar sucursal"
+      @confirm="confirmDeleteBranch"
+    />
   </div>
 </template>

@@ -93,15 +93,25 @@ const remediationStats = computed(() => {
   const items = store.visibleActionItems
   const total = items.length
   const approved = items.filter(i => i.status === 'APPROVED').length
+  const submitted = items.filter(i => i.status === 'SUBMITTED').length
+  const pending = Math.max(0, total - approved - submitted)
   const pct = total === 0 ? 100 : Math.round((approved / total) * 100)
-  return { total, approved, pct }
+  const approvedPct = total === 0 ? 0 : (approved / total) * 100
+  const submittedPct = total === 0 ? 0 : (submitted / total) * 100
+  return { total, approved, submitted, pending, pct, approvedPct, submittedPct }
 })
 
 const alertsStats = computed(() => {
+  const openItems = store.visibleActionItems.filter(i => i.status !== 'APPROVED')
   const escalations = periodAudits.value.filter(a => a.summary.requiresEscalation).length
   const atRisk = periodAudits.value.filter(a => a.summary.healthStatus === 'EN_RIESGO' || a.summary.healthStatus === 'CRITICA').length
-  const openHigh = store.visibleActionItems.filter(i => i.urgency === 'ALTA' && i.status !== 'APPROVED').length
-  return { escalations, atRisk, openHigh }
+  const openHigh = openItems.filter(i => i.urgency === 'ALTA').length
+  const openMedium = openItems.filter(i => i.urgency === 'MEDIA').length
+  const openLow = openItems.filter(i => i.urgency === 'BAJA').length
+  const openTotal = openItems.length
+  const highPct = openTotal === 0 ? 0 : (openHigh / openTotal) * 100
+  const mediumPct = openTotal === 0 ? 0 : (openMedium / openTotal) * 100
+  return { escalations, atRisk, openHigh, openMedium, openLow, openTotal, highPct, mediumPct }
 })
 
 // Dynamically aggregate average per area of the active workspace template
@@ -396,7 +406,7 @@ function startBranchAudit(branchId: string) {
         </div>
       </section>
 
-      <!-- Middle Card: Subsanación (Nodus Protected style with Yellow Stripes) -->
+      <!-- Middle Card: Subsanación (Nodus Striped Style + Meaningful Right Block) -->
       <section class="lg:col-span-3 nodus-card p-6 flex flex-col justify-between gap-4">
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -413,18 +423,29 @@ function startBranchAudit(branchId: string) {
           {{ remediationStats.pct }}<span class="text-2xl text-[#8C8C8C] font-light ml-0.5">%</span>
         </p>
 
-        <!-- Side-by-side Yellow Vertical Stripes Comparison -->
+        <!-- Side-by-side Nodus Comparison: Aprobados (Stripes) vs Pendientes (Count Card) -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1.5">
-            <div class="h-16 rounded-2xl nodus-stripes-yellow border border-[#F5E06A] relative overflow-hidden">
-              <div class="absolute inset-y-0 right-0 bg-white/50"
+            <div class="h-16 rounded-2xl nodus-stripes-yellow border border-[#F5E06A] relative overflow-hidden flex items-end p-2.5">
+              <div class="absolute inset-y-0 right-0 bg-white/55 dark:bg-[#171616]/65"
                 :style="{ width: `${Math.max(0, 100 - remediationStats.pct)}%` }" />
+              <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#171616]/90 text-[11px] font-bold text-[#111111] tabular-nums">
+                {{ remediationStats.approved }} listos
+              </span>
             </div>
-            <p class="text-[11px] text-[#8C8C8C]">Este mes</p>
+            <p class="text-[11px] text-[#8C8C8C]">Aprobados</p>
           </div>
           <div class="space-y-1.5">
-            <div class="h-16 rounded-2xl bg-[#F1F0F0]" />
-            <p class="text-[11px] text-[#8C8C8C]">Meta 100%</p>
+            <div class="h-16 rounded-2xl bg-[#F1F0F0] border border-[#E6E4E4] px-3 py-2 flex flex-col justify-between">
+              <span class="text-[10px] font-medium text-[#8C8C8C]">Por cerrar</span>
+              <p class="text-lg font-semibold text-[#111111] leading-none tabular-nums">
+                {{ remediationStats.pending }}
+                <span v-if="remediationStats.submitted > 0" class="text-[10px] font-medium text-[#F59E0B] ml-0.5">
+                  (+{{ remediationStats.submitted }})
+                </span>
+              </p>
+            </div>
+            <p class="text-[11px] text-[#8C8C8C]">Pendientes</p>
           </div>
         </div>
 
@@ -434,7 +455,7 @@ function startBranchAudit(branchId: string) {
         </p>
       </section>
 
-      <!-- Right Card: Alertas Críticas (Nodus Alerts style with Coral Stripes) -->
+      <!-- Right Card: Alertas Críticas (Nodus Striped Style + Meaningful Right Block) -->
       <section class="lg:col-span-3 nodus-card p-6 flex flex-col justify-between gap-4">
         <div class="flex items-start justify-between gap-2">
           <div>
@@ -451,21 +472,33 @@ function startBranchAudit(branchId: string) {
           {{ alertsStats.openHigh }}<span class="text-xl text-[#8C8C8C] font-light ml-1">altas</span>
         </p>
 
-        <!-- Side-by-side Coral Vertical Stripes Comparison -->
+        <!-- Side-by-side Nodus Comparison: Alta (Stripes) vs Media (Count Card) -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="space-y-1.5">
-            <div class="h-16 rounded-2xl nodus-stripes-coral border border-[#FEC2B0]" />
-            <p class="text-[11px] text-[#8C8C8C]">Activas</p>
+            <div class="h-16 rounded-2xl nodus-stripes-coral border border-[#FEC2B0] relative overflow-hidden flex items-end p-2.5">
+              <span class="relative z-10 px-2 py-0.5 rounded-full bg-white/90 dark:bg-[#171616]/90 text-[11px] font-bold text-[#111111] tabular-nums">
+                {{ alertsStats.openHigh }} alta
+              </span>
+            </div>
+            <p class="text-[11px] text-[#8C8C8C]">Urgencia alta</p>
           </div>
           <div class="space-y-1.5">
-            <div class="h-16 rounded-2xl bg-[#F1F0F0]" />
-            <p class="text-[11px] text-[#8C8C8C]">En riesgo: {{ alertsStats.atRisk }}</p>
+            <div class="h-16 rounded-2xl bg-[#F1F0F0] border border-[#E6E4E4] px-3 py-2 flex flex-col justify-between">
+              <span class="text-[10px] font-medium text-[#8C8C8C]">Seguimiento</span>
+              <p class="text-lg font-semibold text-[#111111] leading-none tabular-nums">
+                {{ alertsStats.openMedium }}
+                <span class="text-[10px] font-normal text-[#8C8C8C]">media</span>
+              </p>
+            </div>
+            <p class="text-[11px] text-[#8C8C8C]">En riesgo: {{ alertsStats.atRisk }} tiendas</p>
           </div>
         </div>
 
         <p class="text-xs text-[#8C8C8C] tabular-nums">
-          Escalamiento Dirección: <strong class="text-[#FE6233] font-semibold">{{ alertsStats.escalations }}
-            tiendas</strong>
+          Escalamiento Dirección:
+          <strong :class="alertsStats.escalations > 0 ? 'text-[#FE6233] font-semibold' : 'text-[#111111] font-medium'">
+            {{ alertsStats.escalations }} tiendas
+          </strong>
         </p>
       </section>
     </div>

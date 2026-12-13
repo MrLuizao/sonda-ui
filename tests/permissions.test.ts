@@ -3,6 +3,7 @@ import {
   ROLE_META,
   canAccessRoute,
   canAuditAndReview,
+  canDeleteAudit,
   canManageOrganization,
   canManagePlatform,
   canUploadAfterEvidence,
@@ -49,5 +50,15 @@ describe('Sonda 5-Level User Permissions (RBAC)', () => {
 
     expect(getDefaultHomeForRole('branch_manager')).toBe('/commitments')
     expect(getDefaultHomeForRole('franchisee')).toBe('/franchise')
+  })
+
+  it('enforces RBAC delete rules for audits (admins always, auditors only own IN_PROGRESS)', () => {
+    expect(canDeleteAudit('super_admin', 'SIGNED', 'usr-1', 'usr-2')).toBe(true)
+    expect(canDeleteAudit('org_admin', 'SIGNED', 'usr-1', 'usr-2')).toBe(true)
+    expect(canDeleteAudit('auditor', 'IN_PROGRESS', 'usr-aud-erika', 'usr-aud-erika')).toBe(true)
+    expect(canDeleteAudit('auditor', 'IN_PROGRESS', 'usr-aud-erika', 'usr-aud-nestor')).toBe(false)
+    expect(canDeleteAudit('auditor', 'SIGNED', 'usr-aud-erika', 'usr-aud-erika')).toBe(false)
+    expect(canDeleteAudit('branch_manager', 'IN_PROGRESS', 'usr-mgr', 'usr-mgr')).toBe(false)
+    expect(canDeleteAudit('franchisee', 'IN_PROGRESS')).toBe(false)
   })
 })

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { VisitType } from '~~/shared/types/audit'
-import { canAuditAndReview } from '~~/shared/utils/permissions'
+import type { Audit, VisitType } from '~~/shared/types/audit'
+import { canAuditAndReview, canDeleteAudit } from '~~/shared/utils/permissions'
 
 const store = useAuditStore()
 const router = useRouter()
@@ -9,6 +9,23 @@ const { isLoading } = useViewReady()
 const searchQuery = ref('')
 const statusFilter = ref<'ALL' | 'IN_PROGRESS' | 'SIGNED'>('ALL')
 const showNewModal = ref(false)
+const auditToDelete = ref<Audit | null>(null)
+const showDeleteModal = ref(false)
+
+function canRemoveAudit(audit: Audit): boolean {
+  return canDeleteAudit(store.currentUser.role, audit.status, store.currentUser.id, audit.auditorId)
+}
+
+function promptDeleteAudit(audit: Audit) {
+  auditToDelete.value = audit
+  showDeleteModal.value = true
+}
+
+function confirmDeleteAudit() {
+  if (!auditToDelete.value) return
+  store.deleteAudit(auditToDelete.value.id)
+  auditToDelete.value = null
+}
 
 const newForm = reactive({
   branchId: store.visibleBranches[0]?.id ?? '',
@@ -185,15 +202,27 @@ function handleCreateAudit() {
           </div>
         </div>
 
-        <div class="pt-3 border-t border-[#F1F0F0] flex items-center justify-between text-xs text-[#8C8C8C]">
-          <span>{{ audit.auditorName }} · {{ audit.auditDate }}</span>
-          <span class="inline-flex items-center gap-1.5 font-medium text-[#111111]">
-            <span
-              class="w-2 h-2 rounded-full"
-              :class="audit.managerSignature ? 'bg-[#10B981]' : 'bg-[#F59E0B]'"
-            />
-            {{ audit.managerSignature ? 'Firmada' : 'Pendiente firma' }}
-          </span>
+        <div class="pt-3 border-t border-[#F1F0F0] flex items-center justify-between gap-2 text-xs text-[#8C8C8C]">
+          <span class="truncate">{{ audit.auditorName }} · {{ audit.auditDate }}</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="inline-flex items-center gap-1.5 font-medium text-[#111111]">
+              <span
+                class="w-2 h-2 rounded-full"
+                :class="audit.managerSignature ? 'bg-[#10B981]' : 'bg-[#F59E0B]'"
+              />
+              {{ audit.managerSignature ? 'Firmada' : 'Pendiente firma' }}
+            </span>
+            <button
+              v-if="canRemoveAudit(audit)"
+              type="button"
+              class="w-8 h-8 rounded-full hover:bg-[#FFF1F2] dark:hover:bg-[#E11D48]/15 text-[#8C8C8C] hover:text-[#E11D48] flex items-center justify-center transition-colors cursor-pointer"
+              aria-label="Eliminar auditoría"
+              title="Eliminar auditoría"
+              @click.prevent.stop="promptDeleteAudit(audit)"
+            >
+              <UIcon name="i-lucide-trash-2" class="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </NuxtLink>
       </div>
@@ -269,5 +298,13 @@ function handleCreateAudit() {
         </div>
       </template>
     </UModal>
+
+    <CommonConfirmDeleteModal
+      v-model:open="showDeleteModal"
+      title="Eliminar auditoría"
+      :description="auditToDelete ? `Se eliminará la auditoría ${auditToDelete.folio} (${auditToDelete.branchSnapshot.name}) y sus ${store.getActionItemsByAudit(auditToDelete.id).length} compromisos asociados en la nube.` : ''"
+      confirm-label="Eliminar auditoría"
+      @confirm="confirmDeleteAudit"
+    />
   </div>
 </template>

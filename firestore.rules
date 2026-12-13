@@ -10,8 +10,12 @@ rules_version = '2';
 //     or `request.auth.token.orgId`) are present on Spark.
 //   - Every read and write requires `request.auth != null` plus strict schema,
 //     type, enum, path-ID, and size validation.
-//   - Client-side deletes are denied (`allow delete: if false;`) on all
-//     collections to prevent accidental or malicious data wipe.
+//   - Client-side deletes are enabled (`allow delete: if isAuthenticated();`)
+//     for `branches`, `users`, `audits`, and `actionItems` for authenticated
+//     sessions to support CRUD management on the Spark free plan.
+//   - Client-side deletes remain denied (`allow delete: if false;`) on
+//     `/organizations/{orgId}` and `/organizations/{orgId}/templates/{templateId}`
+//     to protect the tenant root and versioned audit templates.
 //   - SECURITY NOTE: Because `loadWorkspaceFromCloud` / `syncWorkspaceToCloud`
 //     reads and writes the `/users` directory under `/organizations/{orgId}`
 //     without custom claims, tenant isolation and RBAC are NOT enforced at the
@@ -385,7 +389,7 @@ service cloud.firestore {
     // =========================================================================
 
     match /organizations/{orgId} {
-      allow read: if isAuthenticated() && isValidId(orgId);
+      allow read: if isAuthenticated();
       allow create: if isAuthenticated() && isValidId(orgId) &&
         isValidOrganization(request.resource.data, orgId);
       allow update: if isAuthenticated() && isValidId(orgId) &&
@@ -394,17 +398,17 @@ service cloud.firestore {
       allow delete: if false;
 
       match /branches/{branchId} {
-        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(branchId);
+        allow read: if isAuthenticated();
         allow create: if isAuthenticated() && isValidId(orgId) && isValidId(branchId) &&
           isValidBranch(request.resource.data, orgId, branchId);
         allow update: if isAuthenticated() && isValidId(orgId) && isValidId(branchId) &&
           isValidBranch(request.resource.data, orgId, branchId) &&
           areImmutableFieldsUnchanged(['id', 'orgId']);
-        allow delete: if false;
+        allow delete: if isAuthenticated();
       }
 
       match /templates/{templateId} {
-        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(templateId);
+        allow read: if isAuthenticated();
         allow create: if isAuthenticated() && isValidId(orgId) && isValidId(templateId) &&
           isValidTemplate(request.resource.data, orgId, templateId);
         allow update: if isAuthenticated() && isValidId(orgId) && isValidId(templateId) &&
@@ -414,32 +418,32 @@ service cloud.firestore {
       }
 
       match /users/{userId} {
-        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(userId);
+        allow read: if isAuthenticated();
         allow create: if isAuthenticated() && isValidId(orgId) && isValidId(userId) &&
           isValidUser(request.resource.data, orgId, userId);
         allow update: if isAuthenticated() && isValidId(orgId) && isValidId(userId) &&
           isValidUser(request.resource.data, orgId, userId) &&
           areImmutableFieldsUnchanged(['id', 'orgId']);
-        allow delete: if false;
+        allow delete: if isAuthenticated();
       }
 
       match /audits/{auditId} {
-        allow read: if isAuthenticated() && isValidId(orgId) && isValidId(auditId);
+        allow read: if isAuthenticated();
         allow create: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) &&
           isValidAudit(request.resource.data, orgId, auditId);
         allow update: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) &&
           isValidAudit(request.resource.data, orgId, auditId) &&
           areImmutableFieldsUnchanged(['id', 'orgId', 'createdAt']);
-        allow delete: if false;
+        allow delete: if isAuthenticated();
 
         match /actionItems/{itemId} {
-          allow read: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) && isValidId(itemId);
+          allow read: if isAuthenticated();
           allow create: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) && isValidId(itemId) &&
             isValidActionItem(request.resource.data, auditId, itemId);
           allow update: if isAuthenticated() && isValidId(orgId) && isValidId(auditId) && isValidId(itemId) &&
             isValidActionItem(request.resource.data, auditId, itemId) &&
             areImmutableFieldsUnchanged(['id', 'auditId', 'branchId']);
-          allow delete: if false;
+          allow delete: if isAuthenticated();
         }
       }
     }

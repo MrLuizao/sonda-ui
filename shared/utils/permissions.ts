@@ -87,3 +87,16 @@ export function canAuditAndReview(role: UserRole): boolean {
 export function canUploadAfterEvidence(role: UserRole): boolean {
   return role === 'super_admin' || role === 'org_admin' || role === 'auditor' || role === 'branch_manager'
 }
+
+export function canDeleteAudit(
+  role: UserRole,
+  auditStatus: 'IN_PROGRESS' | 'SIGNED' | 'CLOSED',
+  currentUserId?: string,
+  auditAuditorId?: string
+): boolean {
+  if (role === 'super_admin' || role === 'org_admin') return true
+  if (role === 'auditor' && auditStatus === 'IN_PROGRESS') {
+    return !auditAuditorId || !currentUserId || auditAuditorId === currentUserId
+  }
+  return false
+}

@@ -48,6 +48,19 @@ function removeItem(itemId: string) {
   currentArea.value.items = currentArea.value.items.filter(i => i.id !== itemId)
 }
 
+function addNewPenalty() {
+  draft.value.criticalPenalties.push({
+    id: `pen-${Date.now()}`,
+    title: 'Nueva penalización crítica',
+    points: -10,
+    active: true
+  })
+}
+
+function removePenalty(penaltyId: string) {
+  draft.value.criticalPenalties = draft.value.criticalPenalties.filter(p => p.id !== penaltyId)
+}
+
 function handleSaveTemplate() {
   store.saveTemplate(cloneTemplate(draft.value))
   draft.value = cloneTemplate(store.activeTemplate)
@@ -180,22 +193,46 @@ function handleSaveTemplate() {
     </div>
 
     <div class="nodus-card p-6 space-y-3.5">
-      <h2 class="text-base font-medium text-[#111111]">Penalizaciones Críticas ({{ draft.criticalPenalties.length }})</h2>
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-base font-medium text-[#111111]">Penalizaciones Críticas ({{ draft.criticalPenalties.length }})</h2>
+        <button
+          type="button"
+          class="h-9 px-4 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
+          @click="addNewPenalty"
+        >
+          <UIcon name="i-lucide-plus" class="w-3.5 h-3.5" />
+          <span>Agregar penalización</span>
+        </button>
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-        <label
+        <div
           v-for="pen in draft.criticalPenalties"
           :key="pen.id"
-          class="flex items-start gap-3 p-3.5 rounded-2xl border cursor-pointer transition-colors"
+          class="flex items-center gap-2.5 p-3 rounded-2xl border transition-colors"
           :class="pen.active ? 'bg-white border-[#ECEAEA]' : 'bg-[#F7F5F5] border-transparent opacity-60'"
         >
-          <input v-model="pen.active" type="checkbox" class="mt-0.5 w-4 h-4 accent-[#FE6233]">
-          <div class="flex-1 min-w-0">
-            <p class="text-xs font-medium text-[#111111]">{{ pen.title }}</p>
-            <span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-[#FFEBE5] text-[#FE6233] text-[11px] font-semibold tabular-nums">
-              {{ pen.points }} pts
-            </span>
-          </div>
-        </label>
+          <input v-model="pen.active" type="checkbox" class="w-4 h-4 accent-[#FE6233] shrink-0 cursor-pointer">
+          <input
+            v-model="pen.title"
+            placeholder="Descripción de la penalización"
+            class="flex-1 min-w-0 h-8 px-2.5 rounded-xl border border-transparent hover:border-[#E8E6E6] focus:border-[#111111] bg-transparent text-xs font-medium text-[#111111] focus:outline-none"
+          >
+          <input
+            v-model.number="pen.points"
+            type="number"
+            max="-1"
+            step="5"
+            class="w-16 h-8 px-2 rounded-xl border border-[#E8E6E6] bg-[#FFF1EC] text-[#FE6233] text-xs font-mono font-bold text-right shrink-0"
+          >
+          <button
+            type="button"
+            class="w-8 h-8 rounded-full hover:bg-[#FFEBE5] text-[#8C8C8C] hover:text-[#E11D48] flex items-center justify-center cursor-pointer shrink-0"
+            aria-label="Eliminar penalización"
+            @click="removePenalty(pen.id)"
+          >
+            <UIcon name="i-lucide-trash-2" class="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   </div>

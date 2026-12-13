@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import type { ResponsibleRole, ScoreValue, UrgencyLevel } from '~~/shared/types/audit'
+import type { ResponsibleRole, ScoreValue, UrgencyLevel, VisitType } from '~~/shared/types/audit'
 import { calculateItemPoints } from '~~/shared/utils/scoring'
-import { canAuditAndReview } from '~~/shared/utils/permissions'
+import { canAuditAndReview, canDeleteAudit } from '~~/shared/utils/permissions'
 
 const route = useRoute()
+const router = useRouter()
 const store = useAuditStore()
 const pdf = usePdfReports()
 const { isLoading } = useViewReady()
@@ -15,7 +16,54 @@ const actionItems = computed(() => store.getActionItemsByAudit(auditId.value))
 const activeTab = ref<string>(audit.value?.templateSnapshot.areas[0]?.id ?? 'summary')
 const showSignatureModal = ref(false)
 const showExportMenu = ref(false)
+const showEditMetaModal = ref(false)
+const showDeleteAuditModal = ref(false)
 const onlyIssuesFilter = ref(false)
+
+const editMetaForm = reactive({
+  auditDate: '',
+  period: '',
+  visitType: 'MENSUAL' as VisitType,
+  auditorId: ''
+})
+
+const canRemoveCurrentAudit = computed(() =>
+  audit.value
+    ? canDeleteAudit(store.currentUser.role, audit.value.status, store.currentUser.id, audit.value.auditorId)
+    : false
+)
+
+const auditorOptions = computed(() =>
+  store.users
+    .filter(u => u.role === 'auditor' || u.role === 'org_admin' || u.role === 'super_admin')
+    .map(u => ({ label: u.name, value: u.id }))
+)
+
+function openEditMetaModal() {
+  if (!audit.value) return
+  editMetaForm.auditDate = audit.value.auditDate
+  editMetaForm.period = audit.value.period
+  editMetaForm.visitType = audit.value.visitType
+  editMetaForm.auditorId = audit.value.auditorId
+  showEditMetaModal.value = true
+}
+
+function handleSaveMeta() {
+  if (!audit.value) return
+  store.updateAuditMeta(audit.value.id, {
+    auditDate: editMetaForm.auditDate,
+    period: editMetaForm.period,
+    visitType: editMetaForm.visitType,
+    auditorId: editMetaForm.auditorId
+  })
+  showEditMetaModal.value = false
+}
+
+function handleDeleteCurrentAudit() {
+  if (!audit.value) return
+  store.deleteAudit(audit.value.id)
+  router.push('/audits')
+}
 
 watch(
   () => audit.value?.id,
@@ -183,15 +231,38 @@ const opportunitiesText = computed({
             </p>
           </div>
 
-          <div class="relative">
+          <div class="flex items-center gap-2">
             <button
+              v-if="canEdit"
               type="button"
-              class="h-11 px-4 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
-              @click="showExportMenu = !showExportMenu"
+              class="w-10 h-10 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Editar datos de auditoría"
+              title="Editar datos de auditoría"
+              @click="openEditMetaModal"
             >
-              <UIcon name="i-lucide-file-down" class="w-4 h-4" />
-              <span>PDF / Enviar</span>
+              <UIcon name="i-lucide-pencil" class="w-4 h-4" />
             </button>
+
+            <button
+              v-if="canRemoveCurrentAudit"
+              type="button"
+              class="w-10 h-10 rounded-full bg-[#F5F4F4] hover:bg-[#E11D48] hover:text-white text-[#E11D48] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              aria-label="Eliminar auditoría"
+              title="Eliminar auditoría"
+              @click="showDeleteAuditModal = true"
+            >
+              <UIcon name="i-lucide-trash-2" class="w-4 h-4" />
+            </button>
+
+            <div class="relative">
+              <button
+                type="button"
+                class="h-11 px-4 rounded-full bg-[#111111] hover:bg-[#FE6233] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                @click="showExportMenu = !showExportMenu"
+              >
+                <UIcon name="i-lucide-file-down" class="w-4 h-4" />
+                <span>PDF / Enviar</span>
+              </button>
 
             <div
               v-if="showExportMenu"
@@ -256,6 +327,7 @@ const opportunitiesText = computed({
                 <span>Enviar áreas por WhatsApp</span>
               </button>
             </div>
+          </div>
           </div>
         </div>
       </div>
@@ -682,6 +754,65 @@ const opportunitiesText = computed({
       v-model:open="showSignatureModal"
       :default-name="audit.branchSnapshot.managerName"
       @save="store.saveManagerSignature(audit.id, $event)"
+    />
+
+    <!-- Edit Audit Metadata Modal -->
+    <UModal
+      v-model:open="showEditMetaModal"
+      title="Editar datos de la auditoría"
+      :description="`${audit.folio} · ${audit.branchSnapshot.name}`"
+    >
+      <template #body>
+        <form id="edit-audit-meta-form" class="space-y-4" @submit.prevent="handleSaveMeta">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <UFormField label="Periodo" required>
+              <UInput v-model="editMetaForm.period" type="month" class="w-full" />
+            </UFormField>
+            <UFormField label="Fecha de visita" required>
+              <UInput v-model="editMetaForm.auditDate" type="date" class="w-full" />
+            </UFormField>
+          </div>
+
+          <UFormField label="Supervisor / Evaluador">
+            <USelect
+              v-model="editMetaForm.auditorId"
+              :items="auditorOptions"
+              value-key="value"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField label="Tipo de visita">
+            <div class="nodus-pill-bar grid grid-cols-3 gap-1">
+              <button
+                v-for="vt in (['MENSUAL', 'REVISITA', 'EXTRAORDINARIA'] as VisitType[])"
+                :key="vt"
+                type="button"
+                class="h-9 rounded-full text-xs font-medium transition-all cursor-pointer"
+                :class="editMetaForm.visitType === vt ? 'bg-white text-[#111111]' : 'text-[#666666]'"
+                @click="editMetaForm.visitType = vt"
+              >
+                {{ vt }}
+              </button>
+            </div>
+          </UFormField>
+        </form>
+      </template>
+
+      <template #footer>
+        <div class="flex justify-end gap-2.5 w-full">
+          <UButton color="neutral" variant="soft" label="Cancelar" @click="showEditMetaModal = false" />
+          <UButton type="submit" form="edit-audit-meta-form" color="primary" class="font-bold !text-white" label="Guardar cambios" />
+        </div>
+      </template>
+    </UModal>
+
+    <CommonConfirmDeleteModal
+      v-model:open="showDeleteAuditModal"
+      title="Eliminar auditoría"
+      :description="`Se eliminará permanentemente la auditoría ${audit.folio} (${audit.branchSnapshot.name}) y sus ${actionItems.length} compromisos asociados en Firestore.`"
+      confirm-label="Eliminar auditoría"
+      @confirm="handleDeleteCurrentAudit"
     />
   </div>
 

@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import type { UserRole } from '~~/shared/types/audit'
+import type { AppUser, UserRole } from '~~/shared/types/audit'
 import { ROLE_META, getDefaultHomeForRole } from '~~/shared/utils/permissions'
 
 const store = useAuditStore()
 const router = useRouter()
 const { isLoading } = useViewReady()
 const showModal = ref(false)
+const editingUserId = ref<string | null>(null)
+const userToDelete = ref<AppUser | null>(null)
+const showDeleteModal = ref(false)
 const usersList = computed(() => store.users)
 const pagination = usePagination(usersList, 5)
 
@@ -33,18 +36,54 @@ function simulateUser(userId: string, role: UserRole) {
   router.push(getDefaultHomeForRole(role))
 }
 
-function handleCreateUser() {
+function openCreateUser() {
+  editingUserId.value = null
+  form.name = ''
+  form.email = ''
+  form.role = 'branch_manager'
+  form.branchId = store.branches[0]?.id ?? ''
+  showModal.value = true
+}
+
+function openEditUser(user: AppUser) {
+  editingUserId.value = user.id
+  form.name = user.name
+  form.email = user.email
+  form.role = user.role
+  form.branchId = user.branchIds[0] ?? store.branches[0]?.id ?? ''
+  showModal.value = true
+}
+
+function handleSaveUser() {
   if (!form.name.trim() || !form.email.trim()) return
-  store.addUser({
+  const payload = {
     name: form.name.trim(),
     email: form.email.trim(),
     role: form.role,
-    branchIds: (form.role === 'super_admin' || form.role === 'org_admin') ? [] : [form.branchId],
-    active: true
-  })
-  form.name = ''
-  form.email = ''
+    branchIds: (form.role === 'super_admin' || form.role === 'org_admin')
+      ? []
+      : (form.branchId ? [form.branchId] : [])
+  }
+
+  if (editingUserId.value) {
+    store.updateUser(editingUserId.value, payload)
+  } else {
+    store.addUser({ ...payload, active: true })
+  }
+  editingUserId.value = null
   showModal.value = false
+}
+
+function promptDeleteUser(user: AppUser) {
+  if (user.id === store.currentUser.id) return
+  userToDelete.value = user
+  showDeleteModal.value = true
+}
+
+function confirmDeleteUser() {
+  if (!userToDelete.value) return
+  store.deleteUser(userToDelete.value.id)
+  userToDelete.value = null
 }
 </script>
 
@@ -64,7 +103,7 @@ function handleCreateUser() {
       <button
         type="button"
         class="h-11 px-5 rounded-full bg-[#FE6233] hover:bg-[#E55025] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
-        @click="showModal = true"
+        @click="openCreateUser"
       >
         <UIcon name="i-lucide-plus" class="w-4 h-4" />
         <span>Nuevo usuario</span>
@@ -104,6 +143,25 @@ function handleCreateUser() {
               {{ u.branchIds.length === 0 ? `Todas (${store.branches.length})` : `${u.branchIds.length} unidad(es)` }}
             </span>
           </div>
+          <div class="flex items-center justify-end gap-1.5 pt-2 border-t border-[#F3F1F1]">
+            <button
+              type="button"
+              class="h-8 px-3 rounded-full bg-[#F5F4F4] hover:bg-[#111111] hover:text-white text-[#111111] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              @click="openEditUser(u)"
+            >
+              <UIcon name="i-lucide-pencil" class="w-3.5 h-3.5" />
+              <span>Editar</span>
+            </button>
+            <button
+              v-if="store.currentUser.id !== u.id"
+              type="button"
+              class="h-8 px-3 rounded-full bg-[#F5F4F4] hover:bg-[#E11D48] hover:text-white text-[#E11D48] text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              @click="promptDeleteUser(u)"
+            >
+              <UIcon name="i-lucide-trash-2" class="w-3.5 h-3.5" />
+              <span>Eliminar</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -116,7 +174,7 @@ function handleCreateUser() {
               <th class="py-3.5 px-4">Correo</th>
               <th class="py-3.5 px-4">Rol</th>
               <th class="py-3.5 px-4">Alcance sucursales</th>
-              <th class="py-3.5 px-5 text-right">Probar vista</th>
+              <th class="py-3.5 px-5 text-right">Acciones</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-[#F3F1F1] text-[13px]">
@@ -135,14 +193,35 @@ function handleCreateUser() {
                 {{ u.branchIds.length === 0 ? `Todas (${store.branches.length} unidades)` : `${u.branchIds.length} unidad(es)` }}
               </td>
               <td class="py-3.5 px-5 text-right">
-                <button
-                  type="button"
-                  class="h-8 px-3.5 rounded-full text-xs font-medium transition-colors cursor-pointer"
-                  :class="store.currentUser.id === u.id ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F5F4F4] text-[#111111] hover:bg-[#111111] hover:text-white'"
-                  @click="simulateUser(u.id, u.role)"
-                >
-                  {{ store.currentUser.id === u.id ? 'Activo' : 'Simular' }}
-                </button>
+                <div class="inline-flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    class="h-8 px-3.5 rounded-full text-xs font-medium transition-colors cursor-pointer"
+                    :class="store.currentUser.id === u.id ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F5F4F4] text-[#111111] hover:bg-[#111111] hover:text-white'"
+                    @click="simulateUser(u.id, u.role)"
+                  >
+                    {{ store.currentUser.id === u.id ? 'Activo' : 'Simular' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="w-8 h-8 rounded-full hover:bg-[#F1F0F0] text-[#555555] hover:text-[#111111] inline-flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Editar usuario"
+                    title="Editar usuario"
+                    @click="openEditUser(u)"
+                  >
+                    <UIcon name="i-lucide-pencil" class="w-4 h-4" />
+                  </button>
+                  <button
+                    v-if="store.currentUser.id !== u.id"
+                    type="button"
+                    class="w-8 h-8 rounded-full hover:bg-[#FFF1F2] dark:hover:bg-[#E11D48]/15 text-[#8C8C8C] hover:text-[#E11D48] inline-flex items-center justify-center transition-colors cursor-pointer"
+                    aria-label="Eliminar usuario"
+                    title="Eliminar usuario"
+                    @click="promptDeleteUser(u)"
+                  >
+                    <UIcon name="i-lucide-trash-2" class="w-4 h-4" />
+                  </button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -158,9 +237,13 @@ function handleCreateUser() {
       />
     </div>
 
-    <UModal v-model:open="showModal" title="Invitar Usuario" description="Asigna un rol y alcance de sucursales en tu organización.">
+    <UModal
+      v-model:open="showModal"
+      :title="editingUserId ? 'Editar Usuario' : 'Invitar Usuario'"
+      :description="editingUserId ? 'Actualiza el rol o alcance de sucursales de esta cuenta.' : 'Asigna un rol y alcance de sucursales en tu organización.'"
+    >
       <template #body>
-        <form id="create-user-form" class="space-y-4" @submit.prevent="handleCreateUser">
+        <form id="create-user-form" class="space-y-4" @submit.prevent="handleSaveUser">
           <UFormField label="Nombre completo" required>
             <UInput v-model="form.name" required placeholder="Ej. Ana García" size="md" class="w-full" />
           </UFormField>
@@ -179,9 +262,23 @@ function handleCreateUser() {
       <template #footer>
         <div class="flex justify-end gap-2.5 w-full">
           <UButton color="neutral" variant="soft" label="Cancelar" @click="showModal = false" />
-          <UButton type="submit" form="create-user-form" color="primary" class="font-bold !text-white" label="Crear cuenta" />
+          <UButton
+            type="submit"
+            form="create-user-form"
+            color="primary"
+            class="font-bold !text-white"
+            :label="editingUserId ? 'Guardar cambios' : 'Crear cuenta'"
+          />
         </div>
       </template>
     </UModal>
+
+    <CommonConfirmDeleteModal
+      v-model:open="showDeleteModal"
+      title="Eliminar usuario"
+      :description="userToDelete ? `Se eliminará la cuenta de ${userToDelete.name} (${userToDelete.email}) del directorio en Firestore.` : ''"
+      confirm-label="Eliminar usuario"
+      @confirm="confirmDeleteUser"
+    />
   </div>
 </template>
