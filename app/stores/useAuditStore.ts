@@ -29,6 +29,13 @@ import {
 
 const STORAGE_KEY = 'sonda_workspaces_state_v3'
 const INTERNAL_WORKSPACE_IDS = new Set(['mutcha-pizza'])
+const DEMO_WORKSPACE_IDS = new Set(['cafe-nomada', 'clinicas-aura'])
+
+function isWorkspaceVisible(id: string, showInternal: boolean, showDemo: boolean): boolean {
+  if (!showInternal && INTERNAL_WORKSPACE_IDS.has(id)) return false
+  if (!showDemo && DEMO_WORKSPACE_IDS.has(id)) return false
+  return true
+}
 
 function deepClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value))
@@ -36,6 +43,7 @@ function deepClone<T>(value: T): T {
 
 interface PersistedMultiWorkspaceState {
   activeWorkspaceId: string
+  configuredDefaultWorkspaceId?: string
   currentUserId: string
   isAuthenticated?: boolean
   workspaces: Record<string, WorkspaceDataset>
@@ -53,13 +61,17 @@ export const useAuditStore = defineStore('audit', {
   state: () => {
     const config = useRuntimeConfig()
     const showInternalWorkspaces = Boolean(config.public.showInternalWorkspaces)
+    const showDemoWorkspaces = Boolean(config.public.showDemoWorkspaces)
     const showSuperAdminOption = config.public.showSuperAdminOption !== false
-    const configuredDefault = String(config.public.defaultWorkspaceId || 'cafe-nomada')
+    const configuredDefault = String(config.public.defaultWorkspaceId || 'mutcha-pizza')
     const workspaces = createInitialWorkspacesMap()
-    const safeDefaultId = (!showInternalWorkspaces && INTERNAL_WORKSPACE_IDS.has(configuredDefault))
-      ? 'cafe-nomada'
-      : configuredDefault
-    const initial = workspaces[safeDefaultId] ?? workspaces['cafe-nomada']!
+    const firstAllowed = Object.values(workspaces).find(ws =>
+      isWorkspaceVisible(ws.id, showInternalWorkspaces, showDemoWorkspaces)
+    ) ?? Object.values(workspaces)[0]!
+    const safeDefaultId = isWorkspaceVisible(configuredDefault, showInternalWorkspaces, showDemoWorkspaces)
+      ? configuredDefault
+      : firstAllowed.id
+    const initial = workspaces[safeDefaultId] ?? firstAllowed
     const defaultUser = showSuperAdminOption
       ? initial.users[0]!
       : (initial.users.find(u => u.role !== 'super_admin') ?? initial.users[0]!)
@@ -67,6 +79,7 @@ export const useAuditStore = defineStore('audit', {
       hydrated: false,
       isAuthenticated: false,
       showInternalWorkspaces,
+      showDemoWorkspaces,
       showSuperAdminOption,
       defaultWorkspaceId: initial.id,
       isOfflineSimulated: false,
@@ -91,7 +104,7 @@ export const useAuditStore = defineStore('audit', {
     },
     availableWorkspaces(state): Array<{ id: string; label: string; industryLabel: string; branchCount: number }> {
       return Object.values(state.workspaces)
-        .filter(ws => state.showInternalWorkspaces || !INTERNAL_WORKSPACE_IDS.has(ws.id))
+        .filter(ws => isWorkspaceVisible(ws.id, state.showInternalWorkspaces, state.showDemoWorkspaces))
         .map(ws => ({
           id: ws.id,
           label: ws.organization.name,
@@ -156,11 +169,15 @@ export const useAuditStore = defineStore('audit', {
           if (parsed?.workspaces && parsed.activeWorkspaceId && parsed.workspaces[parsed.activeWorkspaceId]) {
             const builtins = createInitialWorkspacesMap()
             this.workspaces = { ...builtins, ...parsed.workspaces }
-            const requestedId = (!this.showInternalWorkspaces && INTERNAL_WORKSPACE_IDS.has(parsed.activeWorkspaceId))
+            const defaultChanged = parsed.configuredDefaultWorkspaceId !== this.defaultWorkspaceId
+            const requestedId = (defaultChanged || !isWorkspaceVisible(parsed.activeWorkspaceId, this.showInternalWorkspaces, this.showDemoWorkspaces))
               ? this.defaultWorkspaceId
               : parsed.activeWorkspaceId
-            const active = this.workspaces[requestedId] ?? this.workspaces[this.defaultWorkspaceId] ?? this.workspaces['cafe-nomada']!
+            const active = this.workspaces[requestedId] ?? this.workspaces[this.defaultWorkspaceId] ?? Object.values(this.workspaces)[0]!
             this._applyWorkspaceToState(active, requestedId === parsed.activeWorkspaceId ? parsed.currentUserId : undefined)
+            if (defaultChanged || requestedId !== parsed.activeWorkspaceId) {
+              this.persistToStorage()
+            }
           }
         }
       } catch {
@@ -208,6 +225,7 @@ export const useAuditStore = defineStore('audit', {
       }
       const payload: PersistedMultiWorkspaceState = {
         activeWorkspaceId: this.activeWorkspaceId,
+        configuredDefaultWorkspaceId: this.defaultWorkspaceId,
         currentUserId: this.currentUserId,
         isAuthenticated: this.isAuthenticated,
         workspaces: this.workspaces

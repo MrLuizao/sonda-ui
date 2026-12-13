@@ -6,6 +6,7 @@ const store = useAuditStore()
 const route = useRoute()
 const router = useRouter()
 const colorMode = useColorMode()
+const { canInstall, installApp } = usePwaInstall()
 
 const isDark = computed(() => colorMode.value === 'dark')
 function toggleColorMode() {
@@ -212,7 +213,7 @@ function handleSwitchUser(userId: string) {
             v-if="showRoleMenu"
             class="absolute right-0 top-12 w-76 bg-white border border-[#E8E6E6] rounded-3xl p-3.5 shadow-xl z-50 space-y-3"
           >
-            <div v-if="store.isSuperAdmin" class="space-y-1">
+            <div v-if="store.isSuperAdmin && store.availableWorkspaces.length > 1" class="space-y-1">
               <p class="px-2.5 pt-0.5 pb-1 text-[11px] font-semibold text-[#8C8C8C]">
                 Fundere · Cambiar Cliente SaaS
               </p>
@@ -237,7 +238,7 @@ function handleSwitchUser(userId: string) {
               </button>
             </div>
 
-            <div :class="store.isSuperAdmin ? 'border-t border-[#F1F0F0] pt-2.5' : ''" class="space-y-1">
+            <div :class="store.isSuperAdmin && store.availableWorkspaces.length > 1 ? 'border-t border-[#F1F0F0] pt-2.5' : ''" class="space-y-1">
               <p class="px-2.5 pb-1 text-[11px] font-semibold text-[#8C8C8C]">
                 Cambiar cuenta (Demo)
               </p>
@@ -256,6 +257,17 @@ function handleSwitchUser(userId: string) {
                 >
                   {{ ROLE_META[u.role].shortLabel }}
                 </span>
+              </button>
+            </div>
+
+            <div v-if="canInstall" class="border-t border-[#F1F0F0] pt-2">
+              <button
+                type="button"
+                class="w-full flex items-center justify-center gap-1.5 h-9 rounded-2xl bg-[#FFF4EF] text-[#FE6233] hover:bg-[#FE6233] hover:text-white text-xs font-bold transition-colors cursor-pointer"
+                @click="showRoleMenu = false; installApp()"
+              >
+                <UIcon name="i-lucide-download" class="w-3.5 h-3.5" />
+                <span>Instalar app Sonda</span>
               </button>
             </div>
 
@@ -281,6 +293,9 @@ function handleSwitchUser(userId: string) {
         </div>
       </div>
     </header>
+
+    <!-- PWA Install Banner & iOS Guide -->
+    <CommonPwaInstallPrompt />
 
     <!-- Offline Sync Banner -->
     <div
