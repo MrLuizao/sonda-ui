@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { UserRole } from '~~/shared/types/audit'
-import { ROLE_META, getDefaultHomeForRole } from '~~/shared/utils/permissions'
+import { getRoleMeta, getDefaultHomeForRole } from '~~/shared/utils/permissions'
 
 const store = useAuditStore()
 const route = useRoute()
@@ -171,7 +171,7 @@ function handleSwitchUser(userId: string) {
               </span>
               <div class="hidden sm:block text-left leading-tight max-w-[150px]">
                 <p class="text-[12px] font-medium text-[#111111] truncate">{{ store.organization.name }}</p>
-                <p class="text-[10px] text-[#8C8C8C] truncate">{{ ROLE_META[store.currentUser.role].shortLabel }}</p>
+                <p class="text-[10px] text-[#8C8C8C] truncate">{{ getRoleMeta(store.currentUser.role).shortLabel }}</p>
               </div>
               <UIcon name="i-lucide-chevron-down" class="w-3.5 h-3.5 text-[#8C8C8C] shrink-0" />
             </button>
@@ -196,7 +196,7 @@ function handleSwitchUser(userId: string) {
                   class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0"
                   :class="store.currentUser.role === 'super_admin' ? 'bg-[#FE6233] text-white' : 'bg-[#F1F0F0] text-[#111111]'"
                 >
-                  {{ ROLE_META[store.currentUser.role].shortLabel }}
+                  {{ getRoleMeta(store.currentUser.role).shortLabel }}
                 </span>
               </div>
               <p class="text-[11px] font-mono text-[#8C8C8C] truncate">{{ store.currentUser.email }}</p>

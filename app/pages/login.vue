@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ROLE_META, getDefaultHomeForRole } from '~~/shared/utils/permissions'
+import { getRoleMeta, getDefaultHomeForRole } from '~~/shared/utils/permissions'
 
 definePageMeta({
   layout: 'auth'
@@ -20,7 +20,7 @@ const loginError = ref<string | null>(null)
 
 const testingAccountOptions = computed(() =>
   store.selectableUsers.map(u => ({
-    label: `${ROLE_META[u.role].shortLabel} · ${u.name}`,
+    label: `${getRoleMeta(u.role).shortLabel} · ${u.name}`,
     value: u.id
   }))
 )
@@ -42,7 +42,7 @@ const previewSteps = [
     badge: 'Anti-fraude'
   },
   {
-    icon: 'i-lucide-pen-tool',
+    icon: 'i-lucide-pencil',
     title: 'Firma táctil del gerente',
     subtitle: 'Validada en piso sin papel',
     badge: 'Firmada'
@@ -88,10 +88,10 @@ async function handleEmailSubmit() {
 
 <template>
   <div
-    class="w-full max-w-[1160px] bg-white rounded-[28px] border border-[#E8E6E6] overflow-hidden grid grid-cols-1 lg:grid-cols-2 shadow-[0_18px_50px_rgba(17,17,17,0.06)]">
-    <!-- Left Panel: Vibrant Coral in Light Mode · Deep Obsidian with subtle Coral Aura in Dark Mode -->
+    class="w-full min-h-screen lg:min-h-0 lg:max-w-[1160px] bg-white rounded-none lg:rounded-[28px] border-0 lg:border border-[#E8E6E6] overflow-hidden grid grid-cols-1 lg:grid-cols-2 lg:shadow-[0_18px_50px_rgba(17,17,17,0.06)]">
+    <!-- Left Panel: Vibrant Coral in Light Mode · Deep Obsidian with subtle Coral Aura in Dark Mode (Desktop only) -->
     <section
-      class="relative bg-[#FE6233] dark:bg-[#131212] text-white p-8 sm:p-10 lg:p-12 flex flex-col justify-between gap-8 overflow-hidden dark:border-b lg:dark:border-b-0 lg:dark:border-r dark:border-[#262323]">
+      class="hidden lg:flex lg:order-1 relative bg-[#FE6233] dark:bg-[#131212] text-white p-8 sm:p-10 lg:p-12 flex-col justify-between gap-8 overflow-hidden lg:dark:border-r dark:border-[#262323]">
       <!-- Subtle warm ambient glow (Light Mode) -->
       <div
         class="pointer-events-none dark:hidden absolute -top-24 left-1/2 -translate-x-1/2 w-[420px] h-[420px] rounded-full opacity-30"
@@ -191,9 +191,38 @@ async function handleEmailSubmit() {
       </div>
     </section>
 
-    <!-- Right Panel: Clean White Form Side (Savexa SSO-first adapted to 5 RBAC Levels) -->
-    <section class="bg-white p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-6">
-      <div class="max-w-md w-full mx-auto space-y-6 my-auto">
+    <!-- Right Panel: Branded Card on Mobile · Clean Form Side on Desktop -->
+    <section
+      class="order-1 lg:order-2 relative overflow-hidden bg-[#FE6233] dark:bg-[#131212] lg:bg-white lg:dark:bg-[#191818] p-5 sm:p-8 lg:p-12 flex flex-col justify-between gap-6">
+      <!-- Subtle warm ambient glow (Mobile only) -->
+      <div
+        class="pointer-events-none lg:hidden dark:hidden absolute -top-24 left-1/2 -translate-x-1/2 w-[380px] h-[380px] rounded-full opacity-30"
+        style="background: radial-gradient(circle, #FFE11B 0%, rgba(254, 98, 51, 0) 70%);" />
+      <div
+        class="pointer-events-none lg:hidden hidden dark:block absolute -top-28 left-1/2 -translate-x-1/2 w-[400px] h-[400px] rounded-full"
+        style="background: radial-gradient(circle, rgba(254, 98, 51, 0.22) 0%, rgba(19, 18, 18, 0) 68%);" />
+
+      <!-- Mobile Brand Header (matches Desktop Showcase Panel) -->
+      <div class="relative z-10 lg:hidden flex items-center justify-between pt-1">
+        <div class="flex items-center gap-2.5">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="4" y="4" width="10.5" height="10.5" rx="4.5" class="fill-white dark:fill-[#FE6233]" />
+            <rect x="17.5" y="4" width="10.5" height="10.5" rx="4.5" class="fill-white dark:fill-[#FE6233]" />
+            <rect x="4" y="17.5" width="10.5" height="10.5" rx="4.5" class="fill-white dark:fill-[#FE6233]" />
+            <rect x="17.5" y="17.5" width="10.5" height="10.5" rx="4.5" class="fill-white dark:fill-[#FE6233]" />
+            <circle cx="16" cy="16" r="3.4" class="fill-[#FE6233] dark:fill-[#131212]" />
+          </svg>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-[20px] font-semibold tracking-tight text-white leading-none">Sonda</span>
+            <span class="text-xs font-medium text-white/80 dark:text-neutral-400">by Fundere</span>
+          </div>
+        </div>
+        <span class="px-3 py-1 rounded-full bg-white/18 dark:bg-[#FE6233]/15 text-[11px] font-medium text-white dark:text-[#FF8A65] backdrop-blur-xs">
+          Auditorías
+        </span>
+      </div>
+
+      <div class="relative z-10 max-w-md w-full mx-auto space-y-6 my-auto rounded-3xl bg-white dark:bg-[#1B1919] border border-white/20 dark:border-white/10 p-6 sm:p-7 shadow-[0_14px_36px_rgba(0,0,0,0.18)] lg:rounded-none lg:bg-transparent lg:dark:bg-transparent lg:border-0 lg:p-0 lg:shadow-none">
         <div class="text-center space-y-1.5">
           <h1 class="text-[26px] sm:text-[30px] font-medium tracking-tight text-[#111111]">
             Accede a Sonda
@@ -281,9 +310,9 @@ async function handleEmailSubmit() {
       </div>
 
       <!-- Footer Disclaimer -->
-      <p class="text-[11px] text-center text-[#9E9E9E] max-w-sm mx-auto leading-relaxed">
-        Entorno de demostración interactiva de <strong class="text-[#555555]">Sonda</strong> · Producto desarrollado
-        por<strong class="text-[#555555]">Fundere</strong>.
+      <p class="relative z-10 text-[11px] text-center text-white/85 dark:text-[#9E9E9E] lg:text-[#9E9E9E] max-w-sm mx-auto leading-relaxed">
+        Entorno de demostración interactiva de <strong class="text-white dark:text-[#CFCFCF] lg:text-[#555555]">Sonda</strong> · Producto desarrollado
+        por <strong class="text-white dark:text-[#CFCFCF] lg:text-[#555555]">Fundere</strong>.
       </p>
     </section>
   </div>

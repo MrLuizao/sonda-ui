@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AppUser, UserRole } from '~~/shared/types/audit'
-import { ROLE_META } from '~~/shared/utils/permissions'
+import { getRoleMeta } from '~~/shared/utils/permissions'
 
 const store = useAuditStore()
 const { isLoading } = useViewReady()
@@ -141,7 +141,7 @@ function confirmDeleteUser() {
           <div class="flex items-center justify-between gap-2 text-xs">
             <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap"
               :class="u.role === 'super_admin' ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F1F0F0] text-[#111111]'">
-              {{ ROLE_META[u.role].label }}
+              {{ getRoleMeta(u.role).label }}
             </span>
             <span class="text-[#8C8C8C] whitespace-nowrap">
               {{ u.branchIds.length === 0 ? `Todas (${store.branches.length})` : `${u.branchIds.length} unidad(es)` }}
@@ -198,7 +198,7 @@ function confirmDeleteUser() {
               <td class="py-3.5 px-4">
                 <span class="text-xs font-medium px-3 py-1 rounded-full whitespace-nowrap"
                   :class="u.role === 'super_admin' ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F1F0F0] text-[#111111]'">
-                  {{ ROLE_META[u.role].label }}
+                  {{ getRoleMeta(u.role).label }}
                 </span>
               </td>
               <td class="py-3.5 px-4 text-xs text-[#555555] whitespace-nowrap">
@@ -281,7 +281,7 @@ function confirmDeleteUser() {
               class="px-3 py-1 rounded-full text-xs font-medium"
               :class="detailUser.role === 'super_admin' ? 'bg-[#FE6233] text-white font-semibold' : 'bg-[#F1F0F0] text-[#111111]'"
             >
-              {{ ROLE_META[detailUser.role].label }}
+              {{ getRoleMeta(detailUser.role).label }}
             </span>
             <span
               v-if="store.currentUser.id === detailUser.id"
@@ -294,7 +294,7 @@ function confirmDeleteUser() {
 
           <div class="rounded-2xl bg-[#F7F5F5] p-4 space-y-2.5 text-xs">
             <p class="font-semibold text-[#111111]">Alcance y permisos del rol</p>
-            <p class="text-[#555555] leading-relaxed">{{ ROLE_META[detailUser.role].description }}</p>
+            <p class="text-[#555555] leading-relaxed">{{ getRoleMeta(detailUser.role).description }}</p>
             <div class="flex items-center justify-between pt-2 border-t border-[#ECEAEA]">
               <span class="text-[#8C8C8C]">Auditorías ejecutadas</span>
               <span class="font-semibold text-[#111111] tabular-nums">{{ detailUserAuditsCount }}</span>

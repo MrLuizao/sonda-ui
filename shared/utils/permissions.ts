@@ -46,8 +46,21 @@ export const ROLE_META: Record<UserRole, RoleMeta> = {
   }
 }
 
+const FALLBACK_ROLE_META: RoleMeta = {
+  level: 5,
+  shortLabel: 'Solo Lectura',
+  label: 'Solo Lectura',
+  description: 'Acceso ejecutivo de solo consulta sin permisos de modificación.',
+  defaultHome: '/'
+}
+
+export function getRoleMeta(role: UserRole | string | undefined): RoleMeta {
+  if (!role) return FALLBACK_ROLE_META
+  return (ROLE_META as Record<string, RoleMeta>)[role] ?? FALLBACK_ROLE_META
+}
+
 export function getDefaultHomeForRole(role: UserRole): string {
-  return ROLE_META[role]?.defaultHome ?? '/'
+  return getRoleMeta(role).defaultHome
 }
 
 export function canAccessRoute(role: UserRole, path: string): boolean {
